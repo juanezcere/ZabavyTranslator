@@ -1,7 +1,7 @@
 [project]
 name = "zabavytranslator"
 version = "0.1.0"
-description = "Add your description here"
+description = "Translate `.md` documents into multiple languages while preserving code blocks, tables, links and images **byte-for-byte** — fully private, no external APIs, no cloud."
 readme = "README.md"
 authors = [
     { name = "Juanez", email = "juanezcere@gmail.com" }

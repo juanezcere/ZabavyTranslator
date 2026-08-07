@@ -135,3 +135,18 @@ def test_output_for_each_target_language(tmp_path: Path) -> None:
         src, source_language=Language.ENGLISH, target_languages=(Language.SPANISH, Language.FRENCH)
     )
     assert set(result.outputs) == {Language.SPANISH, Language.FRENCH}
+
+
+def test_skips_target_that_matches_source(tmp_path: Path) -> None:
+    src = tmp_path / "manual.md"
+    src.write_text("# Hello", encoding="utf-8")
+    provider = StubTranslator()
+    service = TranslationService(provider, MarkdownProcessor())
+    result = service.translate_document(
+        src,
+        source_language=Language.ENGLISH,
+        target_languages=(Language.ENGLISH, Language.SPANISH, Language.FRENCH),
+    )
+    assert Language.ENGLISH not in result.outputs
+    assert set(result.outputs) == {Language.SPANISH, Language.FRENCH}
+    assert all(target is not Language.ENGLISH for _, target in provider.calls)

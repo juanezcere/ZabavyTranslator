@@ -250,3 +250,15 @@ Start with: **All tasks complete**
     documents usage, coverage report ≥80%.
   - **Notes**: This is the project-wide DoD gate; merge flow
     `feat/*` → `dev` → `qa` → `main` per AGENTS.md.
+
+- [x] TK-018 (post-mortem) Skip same-language targets + per-execution file logs
+  - **Description**: `TranslationService` now skips any target language equal to
+    the resolved source (no-op translation), logging the skip. Logging now also
+    writes to a per-execution file `zabavytranslator_<AAAAMMDD_HHMMSS>.log`
+    under `~/.local/share/zabavytranslator/logs` (overridable with `ZABAVY_LOG_DIR`).
+    CI was split into two workflows: `ci.yml` (test + `pip-audit`, on
+    dev/qa/main) and `translate.yml` (auto-translation to es/de/fr/pt/it/en, on
+    dev→qa only).
+  - **Depends on**: TK-017
+  - **Definition of done**: Lint green, unit+integration green, coverage ≥80%.
+  - **Notes**: Staged on `feat/skip-same-lang-and-file-logs`; not yet merged to `dev`.

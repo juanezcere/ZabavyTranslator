@@ -1,10 +1,10 @@
-name: Translate Markdown (CI/CD)
+name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [dev, qa, main]
   pull_request:
-    branches: [main]
+    branches: [dev, qa, main]
 
 jobs:
   test:
@@ -36,9 +36,7 @@ jobs:
       - name: Run integration tests (CPU inference, cached model)
         run: uv run pytest tests/integration -q
 
-  translate:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: test
+  audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,23 +44,13 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v6
 
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
       - name: Install dependencies
-        run: uv sync --group dev
+        run: uv sync --all-extras --group dev
 
-      - name: Cache Hugging Face models
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/huggingface
-          key: huggingface-nllb-200-distilled-600M-${{ runner.os }}
-
-      - name: Translate sample Markdown docs
+      - name: Security audit of dependencies
         run: |
-          for f in docs/*.md; do
-            uv run zabavytranslator "$f" -t es -s auto
-          done
-
-      - name: Commit translated files
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "(AI) chore: auto-translate markdown docs"
-          file_pattern: docs/*_*.md
+          uv export --no-dev -o /tmp/deps.txt
+          uvx pip-audit -r /tmp/deps.txt

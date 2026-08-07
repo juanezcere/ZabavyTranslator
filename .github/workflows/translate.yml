@@ -24,14 +24,14 @@ jobs:
           path: ~/.cache/huggingface
           key: huggingface-nllb-200-distilled-600M-${{ runner.os }}
 
-      - name: Translate sample Markdown docs
+      - name: Translate README into all languages
         run: |
-          for f in docs/*.md; do
-            uv run zabavytranslator "$f" -t es -t de -t fr -t pt -t it -t en -s auto
-          done
+          uv run zabavytranslator README.md \
+            -t es -t de -t fr -t pt -t it -t en \
+            -s auto -o docs
 
       - name: Commit translated files
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
-          commit_message: "(AI) chore: auto-translate markdown docs"
-          file_pattern: docs/*_*.md
+          commit_message: "(AI) chore: auto-translate README"
+          file_pattern: docs/README_*.md

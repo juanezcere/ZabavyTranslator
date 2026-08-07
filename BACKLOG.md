@@ -15,11 +15,11 @@ Generated: 2026-08-07 | Last updated: 2026-08-07
 ## Status
 
 - Total tasks: 17
-- Done: 11 | In progress: 0 | Pending: 6
+- Done: 14 | In progress: 0 | Pending: 3
 
 ## Resume
 
-Start with: **TK-012 Implement MarkdownProcessor**
+Start with: **TK-015 Implement CLI entry point**
 
 ## Phases
 
@@ -169,7 +169,7 @@ Start with: **TK-012 Implement MarkdownProcessor**
 
 ### Phase 5 — Markdown processing and persistence (REQ-005, REQ-006, REQ-007)
 
-- [ ] TK-012 Implement `MarkdownProcessor` in `infrastructure/processors/markdown_processor.py`
+- [x] TK-012 Implement `MarkdownProcessor` in `infrastructure/processors/markdown_processor.py`
   - **Description**: Implement `IDocumentProcessorContract` using the chosen
     markdown parser. Extract only plain-text nodes and rebuild the AST without
     losing markup; preserve code blocks, tables, images, link URLs exactly,
@@ -178,10 +178,18 @@ Start with: **TK-012 Implement MarkdownProcessor**
   - **Definition of done**: Unit tests in `tests/unit/test_markdown_processor.py`
     fail/adapt to: code blocks unchanged, tables preserved, link URLs intact,
     AST reconstruction lossless.
-  - **Notes**: Uses `mistletoe` or `marko` (decision recorded in TK-001). Parser
-    import restricted to `infrastructure/`.
+  - **Notes**: IMPLEMENTED with **marko** (GFM extension). Translatable = RawText
+    leaves outside preserved containers (FencedCode, CodeBlock, CodeSpan,
+    HtmlBlock/HtmlInline, Image, Table/TableRow/TableCell, Strikethrough).
+    IMPORTANT: marko's own MarkdownRenderer is NOT lossless for tables (drops
+    alignment), so `rebuild` replaces translated segments in the ORIGINAL source
+    string — guarantees byte-for-byte preservation of code/tables/URLs/images.
+    `extract`/`rebuild` must stay in sync on node order; a count mismatch raises
+    ValueError. File persistence: `infrastructure/processors/file_io.py`. Service
+    orchestrator: `services/translation_service.py` (full doc flow, per-language
+    failure isolation). All I/O wrapped in `DocumentProcessError`.
 
-- [ ] TK-013 Implement output file generation (REQ-006, REQ-007)
+- [x] TK-013 Implement output file generation (REQ-006, REQ-007)
   - **Description**: Output files named `<filename>_<language>.<ext>` written
     with strict UTF-8, decomposing paths with `pathlib.Path` (REQ-006). Wrap
     read/write errors in `DocumentProcessError` with `ERROR` logs (REQ-007).
@@ -193,7 +201,7 @@ Start with: **TK-012 Implement MarkdownProcessor**
   - **Notes**: Input/output directories and file discovery handled here; see
     examples `/docs/manual.md` → `/docs/manual_es.md`.
 
-- [ ] TK-014 Implement `translations_service.py` orchestrator (REQ-001, REQ-003)
+- [x] TK-014 Implement `translations_service.py` orchestrator (REQ-001, REQ-003)
   - **Description**: `services/translation_service.py` orchestrates
     dependency-injected translations between the providers (translate_batch)
     and the document processor/output. Guides multi-target flow and error

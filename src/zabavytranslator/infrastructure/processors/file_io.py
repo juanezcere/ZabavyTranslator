@@ -36,9 +36,27 @@ def read_document(path: Path) -> str:
         raise DocumentProcessError(f"Cannot read document {path}") from exc
 
 
-def output_path_for(source: Path, language: Language) -> Path:
-    """Build the output path using the ``<name>_<lang>.<ext>`` pattern (REQ-006)."""
-    return source.with_name(f"{source.stem}_{language.iso_code}{source.suffix}")
+def output_path_for(
+    source: Path,
+    language: Language,
+    output_dir: Path | None = None,
+) -> Path:
+    """Build the output path using the ``<name>_<lang>.<ext>`` pattern (REQ-006).
+
+    Args:
+        source: Input file path.
+        language: Target language for the translated file.
+        output_dir: Optional destination directory. When ``None``, the output
+            file is created next to ``source``. The path is used as-is
+            (relative paths resolve against the current working directory).
+
+    Returns:
+        The translated output path.
+    """
+    filename = f"{source.stem}_{language.iso_code}{source.suffix}"
+    if output_dir is None:
+        return source.with_name(filename)
+    return output_dir / filename
 
 
 def write_document(path: Path, content: str) -> Path:

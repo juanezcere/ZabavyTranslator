@@ -262,3 +262,12 @@ Start with: **All tasks complete**
   - **Depends on**: TK-017
   - **Definition of done**: Lint green, unit+integration green, coverage ≥80%.
   - **Notes**: Staged on `feat/skip-same-lang-and-file-logs`; not yet merged to `dev`.
+
+- [x] TK-019 (post-mortem) Destination output directory (`-o`/`--output-dir`)
+  - **Description**: `TranslationService` and `file_io.output_path_for()` accept an
+    optional destination directory. Outputs follow `<name>_<lang>.<ext>` within that
+    directory; when omitted they default to the source file's folder. The directory is
+    created if it does not exist. CLI exposes it via `-o`/`--output-dir`.
+  - **Depends on**: TK-017
+  - **Definition of done**: Lint green, unit+integration green, coverage ≥80%, README updated.
+  - **Notes**: Staged on `feat/output-dir`; not yet merged to `dev`.

@@ -23,6 +23,14 @@ class TestParser:
         args = build_parser().parse_args(["doc.md", "-t", "es"])
         assert args.source == "auto"
 
+    def test_parser_default_output_dir_is_none(self) -> None:
+        args = build_parser().parse_args(["doc.md", "-t", "es"])
+        assert args.output_dir is None
+
+    def test_parser_accepts_output_dir(self) -> None:
+        args = build_parser().parse_args(["doc.md", "-t", "es", "-o", "out"])
+        assert args.output_dir == Path("out")
+
 
 class TestMain:
     def test_main_rejects_invalid_source_language(self, capsys: pytest.CaptureFixture[str]) -> None:

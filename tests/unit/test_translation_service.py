@@ -150,3 +150,19 @@ def test_skips_target_that_matches_source(tmp_path: Path) -> None:
     assert Language.ENGLISH not in result.outputs
     assert set(result.outputs) == {Language.SPANISH, Language.FRENCH}
     assert all(target is not Language.ENGLISH for _, target in provider.calls)
+
+
+def test_translate_document_into_output_dir(tmp_path: Path) -> None:
+    src = tmp_path / "manual.md"
+    src.write_text("# Hello", encoding="utf-8")
+    out_dir = tmp_path / "out"
+    service = TranslationService(StubTranslator(), MarkdownProcessor())
+    result = service.translate_document(
+        src,
+        source_language=Language.ENGLISH,
+        target_languages=(Language.SPANISH,),
+        output_dir=out_dir,
+    )
+    assert Language.SPANISH in result.outputs
+    assert result.outputs[Language.SPANISH] == out_dir / "manual_es.md"
+    assert result.outputs[Language.SPANISH].exists()

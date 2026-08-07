@@ -15,11 +15,11 @@ Generated: 2026-08-07 | Last updated: 2026-08-07
 ## Status
 
 - Total tasks: 17
-- Done: 7 | In progress: 0 | Pending: 10
+- Done: 8 | In progress: 0 | Pending: 9
 
 ## Resume
 
-Start with: **TK-008 Implement centralized logger config**
+Start with: **TK-009 Implement HuggingFaceProvider**
 
 ## Phases
 
@@ -111,7 +111,7 @@ Start with: **TK-008 Implement centralized logger config**
 
 ### Phase 3: Logging (REQ-008, REQ-009)
 
-- [ ] TK-008 Implement centralized logger config in `infrastructure/logging/logger_config.py`
+- [x] TK-008 Implement centralized logger config in `infrastructure/logging/logger_config.py`
   - **Description**: Central configuration with formatter
     `[Timestamp][Level][Module]`. Global level driven by `LOG_LEVEL` env var.
     `core/` never configures handlers (REQ-009). Modules use

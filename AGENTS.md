@@ -21,6 +21,8 @@ Offline Markdown translator using local CPU Hugging Face models. This repo is a 
 - DESCRIPTION.md §7 tree shows `zabavy_translator/` and `init.py` — aspirational/typos. The real package dir and import are `zabavytranslator`.
 - Python is 3.12 (`.python-version`, `pyproject.toml` requires `>=3.12`), not the "3.10+" stated in DESCRIPTION.md.
 - Dependency inversion is enforced: layers depend only on `application/` interfaces. Never import `torch`/`transformers`/markdown parser outside `infrastructure/`.
+- Tech decisions (recorded in BACKLOG TK-001/TK-002/TK-009): markdown parser = **marko**; linter = **ruff** (line-length 100); model = **facebook/nllb-200-distilled-600M** (multilingual, covers es/en/fr/de/pt/it in one model). `torch` is installed **CPU-only** via the pinned `[[tool.uv.index]]` → `https://download.pytorch.org/whl/cpu`; never reintroduce GPU/`torchvision`/`torchaudio` builds.
+- Coverage is enforced via `pytest --cov` with `fail_under = 80`; the 80% target is part of the Definition of Done.
 
 ## Commands (`uv`)
 

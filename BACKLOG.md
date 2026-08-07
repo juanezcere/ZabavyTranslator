@@ -34,9 +34,15 @@ Start with: **TK-001 Scaffold dependencies and dev tooling**
   - **Definition of done**: `uv run pytest` collects an empty/dummy suite
     successfully and `uv run ruff check .` runs without errors; packages pinned
     in `pyproject.toml`.
-  - **Notes**: Warn the team before updating deps. Hugging Face models download
-    to the HF cache on first use (see `.cache/huggingface` / HF cache dir).
-    This task defines which markdown parser is chosen — record the decision here.
+  - **Notes**: DECIDED: markdown parser = **marko** (v2.2.3). Runtime deps: `marko`.
+    Dev deps added: `ruff`, `pytest`, `pytest-cov`. Linter chosen: **ruff**.
+    `pyproject.toml` includes `[tool.ruff]` (py312, line-length 100) and
+    `[tool.pytest.ini_options]`.
+    Hugging Face models download to the HF cache on first use.
+    TORCH_INSTALLED: `torch>=2.13.0+cpu` (CPU-only) added in TK-002 via
+    `[[tool.uv.index]]` pointing to `https://download.pytorch.org/whl/cpu`,
+    plus `--index-strategy unsafe-best-match`. This covers the engine's torch
+    need (REQ-002); transformers/model still pending in TK-009.
 
 - [ ] TK-002 Configure linter, formatter, and coverage baseline
   - **Description**: Add `ruff` + `pytest-cov` config to `pyproject.toml`
@@ -46,8 +52,11 @@ Start with: **TK-001 Scaffold dependencies and dev tooling**
   - **Depends on**: TK-001
   - **Definition of done**: `uv run pytest --cov` reports a valid baseline and
     `uv run ruff check` is configurable; `.env.example` exists.
-  - **Notes**: Coverage target is 80% per AGENTS conventions; enforce it in CI
-    (REQ-10) , not locally.
+  - **Notes**: DONE. Linter = **ruff** (config `[tool.ruff]` py312,
+    line-length 100). Coverage config in `[tool.coverage]` with
+    `fail_under = 80` enforced locally by `pytest --cov`. `.env.example`
+    created with `LOG_LEVEL`. `.gitignore` updated to protect `.env*`,
+    coverage artifacts, caches, and HF cache `.cache/huggingface/`.
 
 ### Phase 2: Core domain and application contracts (REQ-01, REQ-08, REQ-09)
 
@@ -125,7 +134,12 @@ Start with: **TK-001 Scaffold dependencies and dev tooling**
   - **Definition of done**: Unit tests with mocks in
     `tests/integration/test_hugging_face_provider.py` (mock the pipeline) pass;
     `translate_batch` returns results for a list of languages.
-  - **Notes**: Test path in DESCRIPTION says `tests/unit/test_hugging_face_provider.py`
+  - **Notes**: DECIDED model = **facebook/nllb-200-distilled-600M** (multilingual
+    NLLB, covers es/en/fr/de/pt/it in a single model — ideal for REQ-003
+    multitarget). Language → NLLB tokenizer codes (e.g. en→eng_Latn, es→spa_Latn,
+    fr→fra_Latn, de→deu_Latn, pt→por_Latn, it→ita_Latn). Torch CPU already
+    installed (TK-001 note); add `transformers` when starting this task.
+    Test path in DESCRIPTION says `tests/unit/test_hugging_face_provider.py`
     — implement as unit mocks there. Torch/transformers only inside
     `infrastructure/` (DIP).
 

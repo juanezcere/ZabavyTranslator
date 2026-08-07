@@ -15,11 +15,11 @@ Generated: 2026-08-07 | Last updated: 2026-08-07
 ## Status
 
 - Total tasks: 17
-- Done: 8 | In progress: 0 | Pending: 9
+- Done: 11 | In progress: 0 | Pending: 6
 
 ## Resume
 
-Start with: **TK-009 Implement HuggingFaceProvider**
+Start with: **TK-012 Implement MarkdownProcessor**
 
 ## Phases
 
@@ -125,7 +125,7 @@ Start with: **TK-009 Implement HuggingFaceProvider**
 
 ### Phase 4: Translation engine (REQ-002, REQ-003)
 
-- [ ] TK-009 Implement `HuggingFaceProvider` in `infrastructure/providers/hugging_face_provider.py`
+- [x] TK-009 Implement `HuggingFaceProvider` in `infrastructure/providers/hugging_face_provider.py`
   - **Description**: Concretely implement `ITranslatorProvider` using a Hugging
     Face/Transformers pipeline. Lazy loading of model into RAM, forced CPU
     (`device="cpu"`), inference under `torch.no_grad()`, no HTTP calls after
@@ -134,16 +134,20 @@ Start with: **TK-009 Implement HuggingFaceProvider**
   - **Definition of done**: Unit tests with mocks in
     `tests/integration/test_hugging_face_provider.py` (mock the pipeline) pass;
     `translate_batch` returns results for a list of languages.
-  - **Notes**: DECIDED model = **facebook/nllb-200-distilled-600M** (multilingual
+- **Notes**: DECIDED model = **facebook/nllb-200-distilled-600M** (multilingual
     NLLB, covers es/en/fr/de/pt/it in a single model — ideal for REQ-003
-    multitarget). Language → NLLB tokenizer codes (e.g. en→eng_Latn, es→spa_Latn,
+    multitarget). Language → NLLB tokenizer codes (en→eng_Latn, es→spa_Latn,
     fr→fra_Latn, de→deu_Latn, pt→por_Latn, it→ita_Latn). Torch CPU already
-    installed (TK-001 note); add `transformers` when starting this task.
-    Test path in DESCRIPTION says `tests/unit/test_hugging_face_provider.py`
-    — implement as unit mocks there. Torch/transformers only inside
-    `infrastructure/` (DIP).
+    installed (TK-001 note); `transformers` added here (v5.14.1).
+    ENGINE API: Transformers 5.x removed the `translation` pipeline task, so the
+    provider drives `AutoModelForSeq2SeqLM` + `AutoTokenizer` directly via
+    `generate()` with `set_src_lang_special_tokens`/`convert_tokens_to_ids`
+    under `torch.no_grad()` on `device="cpu"`. Engine injected via
+    `engine_factory` for mocking. Integration tests (real CPU inference) pass;
+    model cached in `~/.cache/huggingface`. Language detection in
+    `infrastructure/providers/language_detector.py` (stopword-frequency, TK-010).
 
-- [ ] TK-010 Implement auto language detection (REQ-004)
+- [x] TK-010 Implement auto language detection (REQ-004)
   - **Description**: When source is `Language.AUTO`, detect dominant language of
     the text; propagate resolved language into the result DTO.
   - **Depends on**: TK-004, TK-009
@@ -152,7 +156,7 @@ Start with: **TK-009 Implement HuggingFaceProvider**
   - **Notes**: delegation in `HuggingFaceProvider` or a small dedicated helper in
     infrastructure.
 
-- [ ] TK-011 Integration test: real CPU translation pipeline
+- [x] TK-011 Integration test: real CPU translation pipeline
   - **Description**: Integration test (`tests/integration/test_translation_pipeline.py`)
     runs the real provider on CPU translating a sample text into multiple
     languages and verifying per-language results and failure isolation

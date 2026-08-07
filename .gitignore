@@ -8,3 +8,17 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Test and coverage artifacts
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+
+# Hugging Face model cache
+.cache/huggingface/

@@ -15,11 +15,11 @@ Generated: 2026-08-07 | Last updated: 2026-08-07
 ## Status
 
 - Total tasks: 17
-- Done: 14 | In progress: 0 | Pending: 3
+- Done: 17 | In progress: 0 | Pending: 0
 
 ## Resume
 
-Start with: **TK-015 Implement CLI entry point**
+Start with: **All tasks complete**
 
 ## Phases
 
@@ -178,16 +178,18 @@ Start with: **TK-015 Implement CLI entry point**
   - **Definition of done**: Unit tests in `tests/unit/test_markdown_processor.py`
     fail/adapt to: code blocks unchanged, tables preserved, link URLs intact,
     AST reconstruction lossless.
-  - **Notes**: IMPLEMENTED with **marko** (GFM extension). Translatable = RawText
-    leaves outside preserved containers (FencedCode, CodeBlock, CodeSpan,
-    HtmlBlock/HtmlInline, Image, Table/TableRow/TableCell, Strikethrough).
-    IMPORTANT: marko's own MarkdownRenderer is NOT lossless for tables (drops
-    alignment), so `rebuild` replaces translated segments in the ORIGINAL source
-    string — guarantees byte-for-byte preservation of code/tables/URLs/images.
-    `extract`/`rebuild` must stay in sync on node order; a count mismatch raises
-    ValueError. File persistence: `infrastructure/processors/file_io.py`. Service
-    orchestrator: `services/translation_service.py` (full doc flow, per-language
-    failure isolation). All I/O wrapped in `DocumentProcessError`.
+  - **Notes**: IMPLEMENTED with **marko** (NO gfm extension — critical). Root
+    cause found: marko's MarkdownRenderer is lossy for GFM tables (drops
+    alignment), AND naive string-replacement of translated segments is ambiguous
+    when a token (e.g. `docs` or `.`) also appears inside preserved link URLs.
+    FIX: parse without gfm so tables are multiline RawText paragraphs; detect &
+    skip table paragraphs; MUTATE RawText leaves in place and re-render with
+    MarkdownRenderer — byte-for-byte lossless. `extract`/`rebuild` share
+    `_iter_text_nodes`; a count mismatch raises ValueError. File persistence:
+    `infrastructure/processors/file_io.py`. Service orchestrator:
+    `services/translation_service.py` translates nodes individually to guarantee
+    1:1 alignment (joining nodes by `\n` is fragile — the model changes line
+    count). All I/O wrapped in `DocumentProcessError`.
 
 - [x] TK-013 Implement output file generation (REQ-006, REQ-007)
   - **Description**: Output files named `<filename>_<language>.<ext>` written
@@ -215,7 +217,7 @@ Start with: **TK-015 Implement CLI entry point**
 
 ### Phase 6 — CLI entry point
 
-- [ ] TK-015 Implement CLI entry point in `main.py`
+- [x] TK-015 Implement CLI entry point in `main.py`
   - **Description**: Implement `main()` exposed as console script
     `zabavytranslator` → `zabavytranslator:main` (pyproject entry point).
     Accept input file, source language, one or more target languages; wire
@@ -227,7 +229,7 @@ Start with: **TK-015 Implement CLI entry point**
 
 ### Phase 7 — CI/CD (REQ-010)
 
-- [ ] TK-016 Create `.github/workflows/translate_markdown.yml`
+- [x] TK-016 Create `.github/workflows/translate_markdown.yml`
   - **Description**: GitHub Actions workflow on `push`/`pull_request` to
     `main`. Installs deps, runs linter, runs `pytest tests/unit/` and
     `pytest tests/integration/`, caches HF models with `actions/cache`
@@ -239,7 +241,7 @@ Start with: **TK-015 Implement CLI entry point**
   - **Notes**: Runs `flake8`/linter and translation using cached model; uses
     auto-commit for generated translation files.
 
-- [ ] TK-017 Verify end-to-end (Definition of Done)
+- [x] TK-017 Verify end-to-end (Definition of Done)
   - **Description**: Confirm all REQ-01…REQ-10 acceptance criteria are met via
     the full unit + integration suite on the CI branch flow, README is up to
     date, coverage ≥80%.

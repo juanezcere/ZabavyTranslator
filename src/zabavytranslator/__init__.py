@@ -1,2 +1,5 @@
-def main() -> None:
-    print("Hello from zabavytranslator!")
+"""Zabavy Translator package."""
+
+from zabavytranslator.main import main
+
+__all__ = ["main"]

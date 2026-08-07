@@ -113,16 +113,26 @@ class TranslationService:
         source: Language,
         target: Language,
     ) -> list[str]:
-        """Translate every text node into a target language."""
-        request = TranslationRequest(
-            text="\n".join(text_nodes),
-            source_language=source,
-            target_languages=(target,),
-        )
-        result = self._provider.translate_batch(
-            request.text,
-            source_language=source,
-            target_languages=(target,),
-        )
-        translated = result.translations.get(target, "")
-        return translated.split("\n") if translated else text_nodes
+        """Translate every text node into a target language.
+
+        Each node is translated individually so the translated node count always
+        matches the extracted count (REQ-005). Failing nodes fall back to their
+        original text so the document can still be rebuilt.
+        """
+        translated: list[str] = []
+        for node in text_nodes:
+            if not node.strip():
+                translated.append(node)
+                continue
+            request = TranslationRequest(
+                text=node,
+                source_language=source,
+                target_languages=(target,),
+            )
+            result = self._provider.translate_batch(
+                request.text,
+                source_language=source,
+                target_languages=(target,),
+            )
+            translated.append(result.translations.get(target, node))
+        return translated

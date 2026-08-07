@@ -52,6 +52,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Source language ISO code, or 'auto' to detect (default: auto).",
     )
     parser.add_argument(
+        "-o",
+        "--output-dir",
+        type=Path,
+        default=None,
+        metavar="DIR",
+        help="Destination directory for translated files. Created if it does "
+        "not exist. Defaults to the source file's directory.",
+    )
+    parser.add_argument(
         "-v",
         "--verbose",
         action="store_const",
@@ -95,6 +104,7 @@ def main(argv: list[str] | None = None) -> None:
         args.input,
         source_language=source_language,
         target_languages=target_languages,
+        output_dir=args.output_dir,
     )
 
     print(f"Source language: {result.source_language.iso_code}")

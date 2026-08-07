@@ -42,6 +42,7 @@ class TranslationService:
         *,
         source_language: Language,
         target_languages: tuple[Language, ...],
+        output_dir: Path | None = None,
     ) -> TranslatedDocument:
         """Translate a Markdown document into multiple languages (REQ-003).
 
@@ -49,9 +50,12 @@ class TranslationService:
             source_path: Input document path.
             source_language: Source language or ``Language.AUTO``.
             target_languages: Destination languages (each must differ from AUTO).
+            output_dir: Optional destination directory for the translated files.
+                When ``None``, outputs are written next to ``source_path``. The
+                directory is created if it does not exist.
 
         Returns:
-            A :class:`TranslatedDocument` mapping each target to its output path.
+            A :class:`TranslationResult` mapping each target to its output path.
 
         Raises:
             DocumentProcessError: If the document cannot be read or written.
@@ -86,7 +90,7 @@ class TranslationService:
                     resolved_source,
                     target,
                 )
-                out_path = output_path_for(source_path, target)
+                out_path = output_path_for(source_path, target, output_dir)
                 write_document(out_path, rebuilt)
                 outputs[target] = out_path
                 logger.info("Created translated file %s", out_path)

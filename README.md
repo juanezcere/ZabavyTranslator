@@ -65,15 +65,20 @@ The first translation downloads the NLLB model into the Hugging Face cache (`~/.
 ```bash
 uv run zabavytranslator docs/manual.md -t es -t fr -s en
 uv run zabavytranslator docs/manual.md -t de -s auto
+uv run zabavytranslator docs/manual.md -t it -s es -o docs -v
 ```
 
 | Option | Description |
 |---|---|
 | `-t, --target LANG` | Target ISO code, repeatable (`es`, `en`, `fr`, `de`, `pt`, `it`) |
 | `-s, --source LANG` | Source ISO code or `auto` (default) |
+| `-o, --output-dir DIR` | Destination directory for translated files (created if missing); defaults to the source file's directory |
 | `-v, --verbose` | Enable DEBUG logging |
 
-**Example:** `docs/manual.md` → `docs/manual_es.md` and `docs/manual_fr.md`.
+**Example:** `docs/manual.md` → `docs/manual_es.md` and `docs/manual_fr.md` (same folder).
+
+**Custom output folder:** `zabavytranslator docs/manual.md -t es -o translated` writes
+`translated/manual_es.md`, creating the folder if needed.
 
 **Translating this README:** to keep the language links above working, run the tool on `README.md` with the target languages, then move the generated files into `docs/`, e.g. `zabavytranslator README.md -t es -t fr -t de -t pt -t it -s en && mv README_*.md docs/`. Each generated `README_<lang>.md` in `docs/` then replaces the corresponding link target.
 

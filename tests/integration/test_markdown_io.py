@@ -28,6 +28,14 @@ def test_output_path_pattern(tmp_path: Path) -> None:
     assert output_path_for(src, Language.FRENCH) == tmp_path / "docs" / "manual_fr.md"
 
 
+def test_output_path_for_output_dir(tmp_path: Path) -> None:
+    src = tmp_path / "docs" / "manual.md"
+    out_dir = tmp_path / "translated"
+    assert output_path_for(src, Language.SPANISH, out_dir) == (
+        out_dir / "manual_es.md"
+    )
+
+
 def test_output_path_extension_preserved(tmp_path: Path) -> None:
     src = tmp_path / "manual.markdown"
     assert output_path_for(src, Language.ITALIAN) == tmp_path / "manual_it.markdown"

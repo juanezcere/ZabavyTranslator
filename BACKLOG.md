@@ -15,17 +15,17 @@ Generated: 2026-08-07 | Last updated: 2026-08-07
 ## Status
 
 - Total tasks: 17
-- Done: 0 | In progress: 0 | Pending: 17
+- Done: 7 | In progress: 0 | Pending: 10
 
 ## Resume
 
-Start with: **TK-001 Scaffold dependencies and dev tooling**
+Start with: **TK-008 Implement centralized logger config**
 
 ## Phases
 
 ### Phase 1: Project setup
 
-- [ ] TK-001 Scaffold dependencies and dev tooling
+- [x] TK-001 Scaffold dependencies and dev tooling
   - **Description**: Add the runtime and dev dependencies the project needs
     via `uv add`/`uv sync` (pyproject, not requirements.txt): `torch`, `transformers`,
     a markdown AST parser (`mistletoe` or `marko`), and dev tools `pytest`,
@@ -44,7 +44,7 @@ Start with: **TK-001 Scaffold dependencies and dev tooling**
     plus `--index-strategy unsafe-best-match`. This covers the engine's torch
     need (REQ-002); transformers/model still pending in TK-009.
 
-- [ ] TK-002 Configure linter, formatter, and coverage baseline
+- [x] TK-002 Configure linter, formatter, and coverage baseline
   - **Description**: Add `ruff` + `pytest-cov` config to `pyproject.toml`
     (line length, strict typing-friendly rules, test paths `tests/unit`,
     `tests/integration`, 80% coverage target). Add `.env.example` with
@@ -60,7 +60,7 @@ Start with: **TK-001 Scaffold dependencies and dev tooling**
 
 ### Phase 2: Core domain and application contracts (REQ-01, REQ-08, REQ-09)
 
-- [ ] TK-003 Add `Language` enum in `core/types.py`
+- [x] TK-003 Add `Language` enum in `core/types.py`
   - **Description**: Implement `Language` enum mapping ISO codes: AUTO="auto",
     SPANISH="es", ENGLISH="en", FRENCH="fr", GERMAN="de", PORTUGUESE="pt",
     ITALIAN="it". Strict typing, snake_case.
@@ -71,7 +71,7 @@ Start with: **TK-001 Scaffold dependencies and dev tooling**
     `zabavytranslator` (no underscore), not the `zabavy_translator` shown in
     DESCRIPTION.md §7.
 
-- [ ] TK-004 Add DTOs and data models in `core/models.py`
+- [x] TK-004 Add DTOs and data models in `core/models.py`
   - **Description**: Define immutable DTOs: a translation result holding
     `dict[Language, str]` (REQ-003), an output document DTO carrying resolved
     source language, and structures for the translation request. Strict typing.
@@ -80,7 +80,7 @@ Start with: **TK-001 Scaffold dependencies and dev tooling**
     DTOs are validated and type-safe (no `Any` without justification).
   - **Notes**: Keep DTOs in `core/` pure domain — no infra imports.
 
-- [ ] TK-005 Add domain exceptions in `core/exceptions.py`
+- [x] TK-005 Add domain exceptions in `core/exceptions.py`
   - **Description**: Implement error hierarchy: base `ZabavyError` plus
     `TranslationError` and `DocumentProcessError` (REQ-007).
   - **Depends on**: TK-004
@@ -89,7 +89,7 @@ Start with: **TK-001 Scaffold dependencies and dev tooling**
     descriptive messages.
   - **Notes**: Exceptions live in `core/exceptions.py` per AGENTS.md layout.
 
-- [ ] TK-006 Define `ITranslatorProvider` interface in `application/translator_interface.py`
+- [x] TK-006 Define `ITranslatorProvider` interface in `application/translator_interface.py`
   - **Description**: Abstract contract for translation providers, designed for
     DI (REQ-001, REQ-002). Method(s) must support multi-target translation
     returning a per-language result dict and must not force implementers to
@@ -100,7 +100,7 @@ Start with: **TK-001 Scaffold dependencies and dev tooling**
     (or a stub in tests) verify it can be substituted (LSP).
   - **Notes**: Interface Segregation — keep it small and specific.
 
-- [ ] TK-007 Define `IDocumentProcessor` interface in `application/document_interface.py`
+- [x] TK-007 Define `IDocumentProcessor` interface in `application/document_interface.py`
   - **Description**: Define contract for document processors (parse → translate
     text nodes → rebuild), enabling DI and new formats via OCP (REQ-001,
     REQ-005).

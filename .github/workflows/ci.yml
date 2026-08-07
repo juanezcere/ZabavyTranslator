@@ -51,6 +51,4 @@ jobs:
         run: uv sync --all-extras --group dev
 
       - name: Security audit of dependencies
-        run: |
-          uv export --no-dev -o /tmp/deps.txt
-          uvx pip-audit -r /tmp/deps.txt
+        run: uv run --with pip-audit pip-audit --local

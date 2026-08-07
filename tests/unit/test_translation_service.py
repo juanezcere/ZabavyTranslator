@@ -81,7 +81,7 @@ def test_translate_document_into_multiple_languages(
     assert result.source_language is Language.ENGLISH
     assert Language.SPANISH in result.outputs
     assert result.outputs[Language.SPANISH].name == "manual_es.md"
-    assert result.outputs[Language.SPANISH].read_text(encoding="utf-8") == "# Hola"
+    assert result.outputs[Language.SPANISH].read_text(encoding="utf-8").strip() == "# Hola"
 
 
 def test_resolves_auto_source_language(

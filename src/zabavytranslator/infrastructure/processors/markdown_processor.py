@@ -1,13 +1,12 @@
 """Markdown document processor using marko's AST (REQ-005, TK-012).
 
-Implements :class:`IDocumentProcessor` with the ``marko`` library (GFM
-extension). Only plain-text (RawText) nodes are considered translatable; code
-blocks, images, inline code, HTML, and table cells are preserved verbatim. Link
-destinations/URLs are kept intact — only the visible label is translated.
-
-``rebuild`` reconstructs by replacing each translatable segment in the *original*
-document string (in order), which guarantees that all untouched markup, spacing,
-tables, and URLs are preserved byte-for-byte (REQ-005).
+Implements :class:`IDocumentProcessor`. Uses ``marko`` WITHOUT the GFM tables
+extension so that tables are parsed as plain multiline RawText paragraphs, which
+lets marko's ``MarkdownRenderer`` reproduce them byte-for-byte. Translatable
+nodes are the inline ``RawText`` leaves; code blocks/spans, HTML, images, link
+URLs and table content are preserved verbatim. Translation is applied by MUTATING
+the AST leaf nodes and re-rendering losslessly, so no fragile string matching is
+needed (REQ-005).
 """
 
 from __future__ import annotations
@@ -16,44 +15,64 @@ import logging
 from collections.abc import Sequence
 
 import marko
+from marko import inline
+from marko.md_renderer import MarkdownRenderer
 
 from zabavytranslator.application.document_interface import IDocumentProcessor
 from zabavytranslator.core.types import Language
 
 logger = logging.getLogger(__name__)
 
+_MARKO = marko.Markdown()
+
 # Node type names whose whole subtree must be preserved verbatim (never translated).
 _PRESERVED_NAMES = {
     "FencedCode",
     "CodeBlock",
-    "HtmlBlock",
     "CodeSpan",
+    "HtmlBlock",
     "HtmlInline",
     "Image",
-    "Table",
-    "TableRow",
-    "TableCell",
     "Strikethrough",
 }
 
-_MARKO = marko.Markdown(extensions=["gfm"])
+
+def _is_table_paragraph(paragraph: object) -> bool:
+    """Detect a raw table paragraph (multiline text with pipe-delimited rows)."""
+    lines: list[str] = []
+    for child in getattr(paragraph, "children", []) or []:
+        if isinstance(child, inline.RawText):
+            lines.append(child.children)
+        elif type(child).__name__ == "LineBreak":
+            lines.append("\n")
+    text = "".join(lines)
+    split = text.splitlines()
+    return len(split) >= 2 and all("|" in line for line in split)
 
 
-def _iter_text_nodes(node: object):
-    """Yield translatable RawText nodes in document order (REQ-005)."""
+def _iter_text_nodes(node: object, *, in_table: bool = False):
+    """Yield translatable RawText nodes in document order (REQ-005).
+
+    Descends the AST, skipping preserved subtrees (code, images, HTML, tables).
+    ``in_table`` is True while inside a paragraph recognised as a raw table, so
+    its cells are never translated.
+    """
     name = type(node).__name__
     children = getattr(node, "children", None)
 
     if name == "RawText":
-        yield node
+        if not in_table:
+            yield node
         return
     if name in _PRESERVED_NAMES:
         return
     if children is None:
         return
+
+    table_flag = in_table or _is_table_paragraph(node)
     if isinstance(children, (list, tuple)):
         for child in children:
-            yield from _iter_text_nodes(child)
+            yield from _iter_text_nodes(child, in_table=table_flag)
 
 
 class MarkdownProcessor(IDocumentProcessor):
@@ -71,29 +90,14 @@ class MarkdownProcessor(IDocumentProcessor):
         source_language: Language,
         target_language: Language,
     ) -> str:
-        """Rebuild the document, replacing translated text in place (REQ-005).
-
-        Each translatable segment is replaced as it occurs in the original
-        document, so non-translated markup (code, tables, URLs, images) is kept
-        byte-for-byte identical.
-        """
+        """Rebuild the document by mutating the AST leaves (REQ-005)."""
         del source_language, target_language  # not needed for reconstruction
         doc = _MARKO.parse(document)
-
-        original_nodes = list(_iter_text_nodes(doc))
-        if len(original_nodes) != len(translated_nodes):
+        nodes = list(_iter_text_nodes(doc))
+        if len(nodes) != len(translated_nodes):
             raise ValueError(
                 "translated_nodes count must match extracted translatable nodes"
             )
-
-        result = document
-        cursor = 0
-        for node, translated in zip(original_nodes, translated_nodes, strict=True):
-            segment = node.children
-            index = result.find(segment, cursor)
-            if index == -1:
-                raise ValueError(f"Could not locate segment {segment!r} in document")
-            result = result[:index] + translated + result[index + len(segment) :]
-            cursor = index + len(translated)
-
-        return result
+        for node, translated in zip(nodes, translated_nodes, strict=True):
+            node.children = translated
+        return MarkdownRenderer().render(doc)

@@ -75,6 +75,9 @@ class TranslationService:
 
         outputs: dict[Language, Path] = {}
         for target in target_languages:
+            if target is resolved_source:
+                logger.info("Skipping %s: already the source language", target)
+                continue
             try:
                 translated_nodes = self._translate_nodes(text_nodes, resolved_source, target)
                 rebuilt = self._processor.rebuild(

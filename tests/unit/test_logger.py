@@ -1,19 +1,35 @@
 """Unit tests for infrastructure/logging/logger_config.py (TK-008)."""
 
+import glob
 import logging
 import os
+from pathlib import Path
 
 import pytest
 
 from zabavytranslator.infrastructure.logging.logger_config import configure_logging
 
 
+@pytest.fixture()
+def isolated_log_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Path:
+    log_dir = tmp_path / "logs"
+    monkeypatch.setenv("ZABAVY_LOG_DIR", str(log_dir))
+    return log_dir
+
+
 class TestConfigureLogging:
-    def test_install_a_stream_handler(self) -> None:
+    def test_installs_stream_and_file_handlers(
+        self, isolated_log_dir: Path
+    ) -> None:
         configure_logging()
         handlers = logging.getLogger().handlers
-        assert len(handlers) == 1
-        assert isinstance(handlers[0], logging.StreamHandler)
+        assert len(handlers) == 2
+        assert {type(h) for h in handlers} == {
+            logging.StreamHandler,
+            logging.FileHandler,
+        }
 
     def test_default_level_is_info(self) -> None:
         configure_logging()
@@ -43,7 +59,9 @@ class TestConfigureLogging:
 
 class TestLogCapAndFormat:
     def test_levels_and_format(
-        self, capsys: pytest.CaptureFixture[str]
+        self,
+        capsys: pytest.CaptureFixture[str],
+        isolated_log_dir: Path,
     ) -> None:
         configure_logging(logging.DEBUG)
         logger = logging.getLogger("zabavytranslator.core")
@@ -56,7 +74,11 @@ class TestLogCapAndFormat:
         assert "[WARNING][zabavytranslator.core] a warning" in err
         assert "[ERROR][zabavytranslator.core] an error" in err
 
-    def test_below_level_not_emitted(self, capsys: pytest.CaptureFixture[str]) -> None:
+    def test_below_level_not_emitted(
+        self,
+        capsys: pytest.CaptureFixture[str],
+        isolated_log_dir: Path,
+    ) -> None:
         configure_logging(logging.WARNING)
         logger = logging.getLogger("zabavytranslator.core")
         logger.info("should not appear")
@@ -64,3 +86,31 @@ class TestLogCapAndFormat:
         err = capsys.readouterr().err
         assert "should not appear" not in err
         assert "[ERROR][zabavytranslator.core] an error" in err
+
+
+class TestFileLogging:
+    def test_creates_per_execution_log_file(
+        self, isolated_log_dir: Path
+    ) -> None:
+        configure_logging()
+        files = glob.glob(str(isolated_log_dir / "zabavytranslator_*.log"))
+        assert len(files) == 1
+
+    def test_log_file_matches_name_pattern(
+        self, isolated_log_dir: Path
+    ) -> None:
+        configure_logging(logging.INFO)
+        files = glob.glob(str(isolated_log_dir / "zabavytranslator_*.log"))
+        assert files, "no log file created"
+        assert Path(files[0]).parent == isolated_log_dir
+
+    def test_actual_events_are_written_to_file(
+        self, isolated_log_dir: Path
+    ) -> None:
+        configure_logging(logging.DEBUG)
+        logger = logging.getLogger("zabavytranslator.services")
+        logger.info("hello file")
+        files = glob.glob(str(isolated_log_dir / "zabavytranslator_*.log"))
+        assert len(files) == 1
+        content = Path(files[0]).read_text(encoding="utf-8")
+        assert "[INFO][zabavytranslator.services] hello file" in content

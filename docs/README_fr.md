@@ -8,7 +8,7 @@
 Traduction `.md`documents en plusieurs langues tout en préservant des blocs de code, des tableaux, des liens et des images **en octets par octets** entièrement privé, aucune API externe, aucun nuage.
 
 **Lisez ce README dans votre langue:**
-[🇪 Espagnol](README_es.md)· [ Français](README_fr.md)· [🇪 allemand](README_de.md)· [ Português](README_pt.md)· [ Italiano](README_it.md)
+[🇪 Espagnol](docs/README_es.md)· [ Français](docs/README_fr.md)· [🇪 allemand](docs/README_de.md)· [ Português](docs/README_pt.md)· [ Italiano](docs/README_it.md)
 
 >  Ce fichier en anglais est la source; les versions traduites ci-dessus sont générées par l'outil lui-même (`zabavytranslator README.md -t es ...`) sont mises en œuvre.
 
@@ -44,7 +44,10 @@ Traduction `.md`documents en plusieurs langues tout en préservant des blocs de 
 -  **Préservation de la marque** code, tableaux, liens et images intacts; seuls les textes simples sont traduits
 - ️ **Inference uniquement à base de processeur**sous `torch.no_grad()`, fonctionne hors connexion
 -  **Modèle de sortie** `<filename>_<language>.md`en UTF-8 strict
--  **L'exploitation forestière centralisée**conduit par `LOG_LEVEL`
+- ️ **Saute des cibles du même langage** une cible égale à la source est omise automatiquement
+-  **L'exploitation forestière centralisée**conduit par `LOG_LEVEL`, écrit à un dossier d'exécution
+`zabavytranslator_<AAAAMMDD_HHMMSS>.log`sous `~/.local/share/zabavytranslator/logs`
+(c' est remplacé par `ZABAVY_LOG_DIR`Il n' y en a pas d'autre.
 
 ##  Exigences
 
@@ -64,17 +67,22 @@ La première traduction télécharge le modèle NLLB dans le cache Hugging Face 
 ```bash
 uv run zabavytranslator docs/manual.md -t es -t fr -s en
 uv run zabavytranslator docs/manual.md -t de -s auto
+uv run zabavytranslator docs/manual.md -t it -s es -o docs -v
 ```
 
 | Option | Description |
 |---|---|
 | `-t, --target LANG` | Target ISO code, repeatable (`es`, `en`, `fr`, `de`, `pt`, `it`) |
 | `-s, --source LANG` | Source ISO code or `auto` (default) |
+| `-o, --output-dir DIR` | Destination directory for translated files (created if missing); defaults to the source file's directory |
 | `-v, --verbose` | Enable DEBUG logging |
 
-**Exemple:** `docs/manual.md`Il s'agit de:`docs/manual_es.md`et `docs/manual_fr.md`Je vous en prie .
+**Exemple:** `docs/manual.md`Il s'agit de:`docs/manual_es.md`et `docs/manual_fr.md`(même dossier).
 
-**La traduction de ce README:**Pour maintenir les liens linguistiques au-dessus de fonctionnement, activez l'outil `README.md`avec les langues cibles, par exemple `zabavytranslator README.md -t es -t fr -t de -t pt -t it -s en`- Chacun généré .`README_<lang>.md`remplace ensuite l'objectif de liaison correspondant.
+**Dossier de sortie personnalisé:** `zabavytranslator docs/manual.md -t es -o translated`écrit
+`translated/manual_es.md`, en créant le dossier si nécessaire.
+
+**La traduction de ce README:**Pour maintenir les liens linguistiques au-dessus de fonctionnement, activez l'outil `README.md`avec les langues cibles, puis déplacer les fichiers générés dans `docs/`, par exemple `zabavytranslator README.md -t es -t fr -t de -t pt -t it -s en && mv README_*.md docs/`- Chacun généré .`README_<lang>.md`dans `docs/`remplace ensuite l'objectif de liaison correspondant.
 
 ##  Utilisation en tant qu'action GitHub (traduction d'autres dépôts)
 

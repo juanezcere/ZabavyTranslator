@@ -8,7 +8,7 @@
 Übersetzen `.md`Dokumenten in mehreren Sprachen und gleichzeitig Codeblöcke, Tabellen, Links und Bilder erhalten **Bytes für Bytes** vollständig privat, keine externen APIs, keine Cloud.
 
 **Lesen Sie diesen README in Ihrer Sprache:**
-[🇪 Spanisch](README_es.md)· [ Französisch](README_fr.md)· [🇪 Deutsch](README_de.md)· [ Português  Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Portugu](README_pt.md)· [ Italiano](README_it.md)
+[🇪 Spanisch](docs/README_es.md)· [ Französisch](docs/README_fr.md)· [🇪 Deutsch](docs/README_de.md)· [ Português  Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Português Portugu](docs/README_pt.md)· [ Italiano](docs/README_it.md)
 
 >  Diese englische Datei ist die Quelle; die oben übersetzten Versionen werden vom Werkzeug selbst generiert (`zabavytranslator README.md -t es ...`)).
 
@@ -44,7 +44,10 @@
 -  **Markdown-Erhaltung** Code, Tabellen, Links und Bilder unberührt; nur einfacher Text wird übersetzt
 - ️ **Nur CPU-Förderung**unter `torch.no_grad()`, arbeitet offline
 -  **Ausgangsmuster** `<filename>_<language>.md`in strenger UTF-8
--  **Zentraler Holzbau**Geführt von `LOG_LEVEL`
+- ️ **Überspringt Ziele in derselben Sprache** ein Ziel gleich der Quelle wird automatisch weggelassen
+-  **Zentraler Holzbau**Geführt von `LOG_LEVEL`, geschrieben an eine Pro-Exekution-Datei
+`zabavytranslator_<AAAAMMDD_HHMMSS>.log`unter `~/.local/share/zabavytranslator/logs`
+(überschreiten mit `ZABAVY_LOG_DIR`)
 
 ##  Anforderungen
 
@@ -64,17 +67,22 @@ Die erste Übersetzung lädt das NLLB-Modell in den Cache Hugging Face herunter 
 ```bash
 uv run zabavytranslator docs/manual.md -t es -t fr -s en
 uv run zabavytranslator docs/manual.md -t de -s auto
+uv run zabavytranslator docs/manual.md -t it -s es -o docs -v
 ```
 
 | Option | Description |
 |---|---|
 | `-t, --target LANG` | Target ISO code, repeatable (`es`, `en`, `fr`, `de`, `pt`, `it`) |
 | `-s, --source LANG` | Source ISO code or `auto` (default) |
+| `-o, --output-dir DIR` | Destination directory for translated files (created if missing); defaults to the source file's directory |
 | `-v, --verbose` | Enable DEBUG logging |
 
-**Beispiel:** `docs/manual.md`Das ist nicht wahr .`docs/manual_es.md`und `docs/manual_fr.md`- Ich weiß nicht .
+**Beispiel:** `docs/manual.md`Das ist nicht wahr .`docs/manual_es.md`und `docs/manual_fr.md`(gleiche Ordner).
 
-**Übersetzen dieses README:**Um die Sprachverbindungen am Arbeitsplatz zu halten, laufen Sie das Werkzeug an `README.md`mit den Zielsprachen, z.B. `zabavytranslator README.md -t es -t fr -t de -t pt -t it -s en`Jeder erzeugt .`README_<lang>.md`dann das entsprechende Linkziel ersetzt.
+**Benutzerdefinierte Ausgangsordner:** `zabavytranslator docs/manual.md -t es -o translated`schreibt
+`translated/manual_es.md`Wenn nötig, erstellen Sie den Ordner.
+
+**Übersetzen dieses README:**Um die Sprachverbindungen am Arbeitsplatz zu halten, laufen Sie das Werkzeug an `README.md`mit den Zielsprachen, dann die erzeugten Dateien in `docs/`, z.B. `zabavytranslator README.md -t es -t fr -t de -t pt -t it -s en && mv README_*.md docs/`Jeder erzeugt .`README_<lang>.md`in `docs/`dann das entsprechende Linkziel ersetzt.
 
 ##  Nutzen als GitHub Action (übersetzen Sie andere Repositories)
 

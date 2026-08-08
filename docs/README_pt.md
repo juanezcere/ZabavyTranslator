@@ -8,7 +8,7 @@
 Traduzir `.md`documentos em várias línguas, preservando blocos de código, tabelas, links e imagens **Bytes por byte** totalmente privada, sem APIs externas, sem nuvem.
 
 **Leia este README em sua língua:**
-[🇪 Espanhol](README_es.md)· [ Francês](README_fr.md)· [🇪 Alemão](README_de.md)· [ Português](README_pt.md)· [ Italiano](README_it.md)
+[🇪 Espanhol](docs/README_es.md)· [ Francês](docs/README_fr.md)· [🇪 Alemão](docs/README_de.md)· [ Português](docs/README_pt.md)· [ Italiano](docs/README_it.md)
 
 >  Este arquivo em inglês é a fonte; as versões traduzidas acima são geradas pela própria ferramenta (`zabavytranslator README.md -t es ...`)).
 
@@ -44,7 +44,10 @@ Traduzir `.md`documentos em várias línguas, preservando blocos de código, tab
 -  **Preservação de marcas** código, tabelas, links e imagens intactos; apenas texto simples é traduzido
 - ️ **Inferência apenas para CPU**sub `torch.no_grad()`, funciona offline
 -  **Padrão de saída** `<filename>_<language>.md`em UTF-8 estritamente
--  **Fornecimento de madeira centralizado**conduzido por `LOG_LEVEL`
+- ️ **Salta alvos da mesma língua** um alvo igual à fonte é omitido automaticamente
+-  **Fornecimento de madeira centralizado**conduzido por `LOG_LEVEL`, escrito num ficheiro por execução
+`zabavytranslator_<AAAAMMDD_HHMMSS>.log`sub `~/.local/share/zabavytranslator/logs`
+(substituir com `ZABAVY_LOG_DIR`)
 
 ##  Requisitos
 
@@ -64,17 +67,22 @@ A primeira tradução descarrega o modelo NLLB no cache Hugging Face (`~/.cache/
 ```bash
 uv run zabavytranslator docs/manual.md -t es -t fr -s en
 uv run zabavytranslator docs/manual.md -t de -s auto
+uv run zabavytranslator docs/manual.md -t it -s es -o docs -v
 ```
 
 | Option | Description |
 |---|---|
 | `-t, --target LANG` | Target ISO code, repeatable (`es`, `en`, `fr`, `de`, `pt`, `it`) |
 | `-s, --source LANG` | Source ISO code or `auto` (default) |
+| `-o, --output-dir DIR` | Destination directory for translated files (created if missing); defaults to the source file's directory |
 | `-v, --verbose` | Enable DEBUG logging |
 
-**Exemplo:** `docs/manual.md`→ `docs/manual_es.md`E ...`docs/manual_fr.md`- Não .
+**Exemplo:** `docs/manual.md`→ `docs/manual_es.md`E ...`docs/manual_fr.md`(a mesma pasta).
 
-**Traduzindo este README:**Para manter os links de linguagem em funcionamento, siga a ferramenta ligada `README.md`com as línguas-alvo, por exemplo `zabavytranslator README.md -t es -t fr -t de -t pt -t it -s en`Cada um gerado .`README_<lang>.md`Em seguida, substitui o alvo de ligação correspondente.
+**Cartão de saída personalizado:** `zabavytranslator docs/manual.md -t es -o translated`escreve
+`translated/manual_es.md`, criando a pasta se necessário.
+
+**Traduzindo este README:**Para manter os links de linguagem em funcionamento, siga a ferramenta ligada `README.md`com as línguas-alvo, em seguida, mover os arquivos gerados para `docs/`, por exemplo .`zabavytranslator README.md -t es -t fr -t de -t pt -t it -s en && mv README_*.md docs/`Cada um gerado .`README_<lang>.md`em `docs/`Em seguida, substitui o alvo de ligação correspondente.
 
 ##  Utilize como uma ação do GitHub (traduza outros repositórios)
 

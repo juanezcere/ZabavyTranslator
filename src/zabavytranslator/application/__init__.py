@@ -1,0 +1,1 @@
+"""Zabavy Translator application contracts."""

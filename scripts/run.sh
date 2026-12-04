@@ -47,4 +47,6 @@ case "$ENVIRONMENT" in
     ;;
 esac
 
+echo "Starting..."
+
 uv run zabavytranslator "$@"

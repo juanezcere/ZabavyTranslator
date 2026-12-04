@@ -145,7 +145,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         api_args: argparse.Namespace = build_api_parser().parse_args(args=raw_args[1:])
         configure_cli_logging(verbose_mode=api_args.verbose_mode)
         cli_logger.info(
-            "Starting FastAPI server on %s:%s",
+            "Starting FastAPI server on http://%s:%s",
             api_args.api_host,
             api_args.api_port,
         )
@@ -153,6 +153,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "zabavytranslator.infrastructure.interfaces.api:translation_app",
             host=api_args.api_host,
             port=api_args.api_port,
+            reload=api_args.verbose_mode,
         )
         return 0
 
@@ -192,9 +193,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         cli_logger.error("Translation error: %s", execution_error)
         return 1
 
-    print(f"[{source_language.value}] {parsed_args.source_text}")
+    cli_logger.info(f"[{source_language.value}] {parsed_args.source_text}")
     for entry in outcome.translations:
-        print(f"[{entry.target_language.value}] {entry.translated_text}")
+        cli_logger.info(f"[{entry.target_language.value}] {entry.translated_text}")
 
     cli_logger.info("Translation batch completed (%d outputs).", len(outcome.translations))
     return 0

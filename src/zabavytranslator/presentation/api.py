@@ -1,25 +1,20 @@
-import asyncio
 import logging
 import sys
 import time
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from zabavytranslator.application.translate import TranslateTextBatchUseCase
-from zabavytranslator.domain.enums import LanguageType
-from zabavytranslator.domain.models import TranslationBatchOutcome, TranslationCommand
-from zabavytranslator.infrastructure.translators.marian import build_marian_translator
+from zabavytranslator.core.enums import LanguageType
+from zabavytranslator.core.models import PipelinePayload, TranslationRequest
+from zabavytranslator.infrastructure.mlopus import build_translate_flow
 
 api_logger: logging.Logger = logging.getLogger("zabavytranslator.api")
 
 
-def configure_api_logging(log_level: int = logging.DEBUG) -> logging.Logger:
+def configure_api_logging(log_level: int = logging.INFO) -> logging.Logger:
     api_logger.setLevel(log_level)
     api_logger.propagate = False
-
     if not api_logger.handlers:
         stderr_handler: logging.StreamHandler = logging.StreamHandler(stream=sys.stderr)
         log_formatter: logging.Formatter = logging.Formatter(
@@ -28,7 +23,6 @@ def configure_api_logging(log_level: int = logging.DEBUG) -> logging.Logger:
         )
         stderr_handler.setFormatter(log_formatter)
         api_logger.addHandler(stderr_handler)
-
     api_logger.setLevel(log_level)
     return api_logger
 
@@ -51,25 +45,9 @@ class TranslationResponsePayload(BaseModel):
 
 
 configure_api_logging()
-batch_use_case: TranslateTextBatchUseCase = TranslateTextBatchUseCase(
-    translator_factory=build_marian_translator,
-    logger_instance=api_logger,
-)
-inference_semaphore: asyncio.Semaphore = asyncio.Semaphore(1)
-
-
-@asynccontextmanager
-async def app_lifespan(app_instance: FastAPI) -> AsyncIterator[None]:
-    _ = app_instance
-    api_logger.info("ZabavyTranslator API startup complete.")
-    yield
-    api_logger.info("ZabavyTranslator API shutting down.")
-
-
 translation_app: FastAPI = FastAPI(
     title="ZabavyTranslator API",
     version="0.1.0",
-    lifespan=app_lifespan,
 )
 
 
@@ -111,21 +89,18 @@ async def translate_text_endpoint(payload: TranslationPayload) -> TranslationRes
         len(payload.source_text),
         payload.device_name or "auto",
     )
-
-    command: TranslationCommand = TranslationCommand(
-        source_text=payload.source_text,
-        source_language=payload.source_language,
-        target_languages=tuple(payload.target_languages),
-        device_name=payload.device_name,
+    command = PipelinePayload(
+        request=TranslationRequest(
+            text=payload.source_text,
+            source=payload.source_language,
+            targets=payload.target_languages,
+            device=payload.device_name,
+        )
     )
-
     start_time: float = time.perf_counter()
     try:
-        async with inference_semaphore:
-            outcome: TranslationBatchOutcome = await asyncio.to_thread(
-                batch_use_case.execute,
-                command=command,
-            )
+        translators = build_translate_flow(command, api_logger)
+        command = translators[0].handle(command)
     except ValueError as validation_error:
         api_logger.warning("Invalid translation payload/command: %s", validation_error)
         raise HTTPException(status_code=400, detail=str(validation_error)) from validation_error
@@ -136,20 +111,20 @@ async def translate_text_endpoint(payload: TranslationPayload) -> TranslationRes
     elapsed_ms: float = (time.perf_counter() - start_time) * 1000
     api_logger.info(
         "POST /translate succeeded: source=%s, results=%d, duration_ms=%.2f",
-        outcome.source_language.value,
-        len(outcome.translations),
+        command.request.source.value,
+        len(command.request.targets),
         elapsed_ms,
     )
 
     response_items: list[TranslationResultItem] = [
         TranslationResultItem(
-            target_language=entry.target_language,
-            translated_text=entry.translated_text,
+            target_language=entry.target.value,
+            translated_text=entry.result,
         )
-        for entry in outcome.translations
+        for entry in command.result.values()
     ]
 
     return TranslationResponsePayload(
-        source_language=outcome.source_language,
+        source_language=command.request.source.value,
         results=response_items,
     )

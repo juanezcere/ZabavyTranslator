@@ -1,7 +1,14 @@
 from enum import StrEnum
 
 
+class DeviceType(StrEnum):
+    AUTO = "auto"
+    CPU = "cpu"
+    GPU = "cuda"
+
+
 class LanguageType(StrEnum):
+    Auto = "auto"
     English = "en"
     Spanish = "es"
     French = "fr"

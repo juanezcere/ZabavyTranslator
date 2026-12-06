@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from typing import Any
 
 from zabavytranslator.core.enums import LanguageType
 
@@ -27,6 +28,14 @@ class TranslationRequest:
 
 
 @dataclass
-class PipelinePayload:
+class TranslationPayload:
     request: TranslationRequest = field(default_factory=TranslationRequest)
     result: dict[LanguageType, TranslationResult] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class TranslatorConfig:
+    target: LanguageType
+    model: Any = None
+    tokenizer: Any = None
+    device: str = "cpu"

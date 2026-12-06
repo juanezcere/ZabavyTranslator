@@ -1,35 +1,19 @@
 import argparse
 import logging
-import sys
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-import time
-from typing import Any
 
 import uvicorn
 
 from zabavytranslator.core.enums import LanguageType
-from zabavytranslator.core.models import (App, PipelinePayload,
+from zabavytranslator.core.models import (App, TranslationPayload,
                                           TranslationRequest)
-from zabavytranslator.infrastructure.mlopus import build_translate_flow
+from zabavytranslator.infrastructure.shared import (configure_logging,
+                                                    start_translation,
+                                                    time_counter)
 
 cli_logger: logging.Logger = logging.getLogger("zabavytranslator.cli")
-
-
-def configure_cli_logging(log_level: int = logging.INFO) -> logging.Logger:
-    cli_logger.setLevel(log_level)
-    cli_logger.propagate = False
-    if not cli_logger.handlers:
-        stderr_handler: logging.StreamHandler = logging.StreamHandler(stream=sys.stderr)
-        log_formatter: logging.Formatter = logging.Formatter(
-            fmt="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
-            datefmt="%Y-%m-%d %H:%M:%S",
-        )
-        stderr_handler.setFormatter(log_formatter)
-        cli_logger.addHandler(stderr_handler)
-    cli_logger.setLevel(log_level)
-    return cli_logger
 
 
 @dataclass(frozen=True)
@@ -42,14 +26,6 @@ class APIConfig:
 @dataclass(frozen=True)
 class GUIConfig:
     reload: bool = False
-
-
-@dataclass(frozen=True)
-class TranslationDTO:
-    source_text: str
-    source_language: LanguageType = LanguageType.English
-    target_languages: list[LanguageType] = field(default_factory=list)
-    device_name: str | None = None
 
 
 def build_cli_parser(app: App) -> argparse.ArgumentParser:
@@ -148,6 +124,8 @@ def build_cli_parser(app: App) -> argparse.ArgumentParser:
 
 def start_api_server(config: APIConfig):
     cli_logger.info(f"Starting FastAPI server on http://{config.host}:{config.port}")
+    api_logger = logging.getLogger("zabavytranslator.api")
+    api_logger.level = cli_logger.level
     uvicorn.run(
         "zabavytranslator.presentation.api:translation_app",
         host=config.host,
@@ -162,64 +140,61 @@ def start_gui_window(config: GUIConfig):
     return 0
 
 
-def parse_args(parser: argparse.ArgumentParser, argv: Secuence[str] | None = None) -> int:
-    args: argparse.Namespace = parser.parse_args(args=list(argv) if argv is not None else None)
+def validate_args(args: argparse.Namespace):
+    if args.text is None and args.file is None:
+        raise ValueError("TEXT and FILE arguments have empty values.")
+    if args.file is not None:
+        cli_logger.warning("FILE feature is not supported yet.")
+        args.file = Path(args.file).resolve()
+    if not args.targets:
+        raise ValueError("At least one valid target language is required.")
+    if not args.source:
+        cli_logger.info("Selecting default source language as 'en'.")
+    if not args.device:
+        cli_logger.info("Selecting default device as 'cpu'.")
+
+
+@time_counter(logger=cli_logger)
+def start_cli_translation(args: argparse.Namespace):
+    cli_logger.info("Creating translation request.")
+    command = TranslationPayload(
+        request=TranslationRequest(
+            text=str(args.text),
+            source=LanguageType(args.source.strip().lower()),
+            targets=[LanguageType(code.strip().lower())
+                     for code in args.targets.split(",")],
+            device=args.device,
+        )
+    )
+    start_translation(command, cli_logger)
+    return command
+
+
+def parse_args(parser: argparse.ArgumentParser, argv: Sequence[str] | None = None) -> int:
+    args: argparse.Namespace = parser.parse_args(
+        args=list(argv) if argv is not None else None)
     try:
         log_level: int = args.verbose*10
-        print("Log level:", log_level, log_level==logging.DEBUG)
-        configure_cli_logging(log_level)
+        configure_logging(cli_logger, log_level)
         if args.api:
             api_config = APIConfig(
                 host=args.api_host,
                 port=args.api_port,
-                reload=args.verbose>0,
+                reload=args.verbose > 0,
             )
             return start_api_server(api_config)
         if args.gui:
             gui_config = GUIConfig(
-                reload=args.verbose>0,
+                reload=args.verbose > 0,
             )
             return start_gui_window(gui_config)
-        if args.text is None and args.file is None:
-            raise ValueError("TEXT and FILE arguments have empty values.")
-        if args.file is not None:
-            cli_logger.warning("FILE feature is not supported yet.")
-            args.file = Path(args.file).resolve()
-        if not args.targets:
-            raise ValueError("At least one valid target language is required.")
-        if not args.source:
-            cli_logger.info("Selecting default source language as 'en'.")
-        if not args.device:
-            cli_logger.info("Selecting default device as 'cpu'.")
+        validate_args(args)
     except Exception as err:
         cli_logger.error(f"Error: {err}")
         return 2
     try:
-        command = PipelinePayload(
-            request=TranslationRequest(
-                text=str(args.text),
-                source=LanguageType(args.source.strip().lower()),
-                targets=[LanguageType(code.strip().lower()) for code in args.targets.split(",")],
-                device=args.device,
-            )
-        )
-        start_time: float = time.perf_counter()
-        translators = build_translate_flow(command, cli_logger)
-        command: PipelinePayload = translators[0].handle(command)
-        elapsed_ms: float = (time.perf_counter() - start_time) * 1000
-        cli_logger.info(
-            "Translation succeeded: source=%s, results=%d, duration_ms=%.2f",
-            command.request.source.value,
-            len(command.request.targets),
-            elapsed_ms,
-        )
+        start_cli_translation(args)
     except Exception as err:
         cli_logger.error(f"Error: {err}")
         return 1
-    cli_logger.info(f"[{command.request.source.value}] {command.request.text}")
-    cli_logger.info("-"*24)
-    for entry in command.result.values():
-        cli_logger.info(f"[{entry.target.value}] {entry.result}")
-    cli_logger.info("-"*24)
-    cli_logger.info("Translation batch completed (%d outputs).", len(command.result))
     return 0

@@ -5,10 +5,10 @@ from pydantic import BaseModel, Field
 
 from zabavytranslator.core.enums import LanguageType
 from zabavytranslator.core.models import TranslationPayload, TranslationRequest
-from zabavytranslator.infrastructure.shared import (configure_logging, start_translation,
-                                                    time_counter)
+from zabavytranslator.infrastructure.shared import start_translation, time_counter
+from zabavytranslator.logger import configure_logging
 
-api_logger: logging.Logger = logging.getLogger("zabavytranslator.api")
+api_logger = configure_logging("zabavytranslator.api")
 
 
 class TranslationRequestDTO(BaseModel):
@@ -27,7 +27,7 @@ class TranslationResponseDTO(BaseModel):
     source_language: LanguageType
     results: list[TranslationResultItemDTO]
 
-configure_logging(api_logger)
+
 translation_app: FastAPI = FastAPI(
     title="ZabavyTranslator API",
     version="0.1.0",
@@ -48,13 +48,13 @@ def start_api_translation(args: TranslationRequestDTO) -> TranslationResponseDTO
     start_translation(command, api_logger)
     response_items: list[TranslationResultItemDTO] = [
         TranslationResultItemDTO(
-            target_language=entry.target.value,
+            target_language=entry.target,
             translated_text=entry.result,
         )
         for entry in command.result.values()
     ]
     return TranslationResponseDTO(
-        source_language=command.request.source.value,
+        source_language=command.request.source,
         results=response_items,
     )
 
@@ -84,21 +84,19 @@ def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@translation_app.post("/translate", response_model=TranslationResponseDTO, status_code=status.HTTP_200_OK)
+@translation_app.post(
+    "/translate", response_model=TranslationResponseDTO, status_code=status.HTTP_200_OK
+)
 async def translate_text_endpoint(payload: TranslationRequestDTO) -> TranslationResponseDTO:
     try:
         return start_api_translation(payload)
     except ValueError as validation_error:
-        api_logger.warning(
-            "Invalid translation payload/command: %s", validation_error)
+        api_logger.warning("Invalid translation payload: %s", validation_error)
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(validation_error)
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(validation_error)
         ) from validation_error
     except Exception as execution_error:
-        api_logger.exception(
-            "Unhandled error during batch translation: %s", execution_error)
+        api_logger.exception("Unhandled error during translation")
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(execution_error)
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(execution_error)
         ) from execution_error

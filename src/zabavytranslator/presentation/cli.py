@@ -1,5 +1,4 @@
 import argparse
-import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -7,29 +6,27 @@ from pathlib import Path
 import uvicorn
 
 from zabavytranslator.core.enums import LanguageType
-from zabavytranslator.core.models import (App, TranslationPayload,
-                                          TranslationRequest)
-from zabavytranslator.infrastructure.shared import (configure_logging,
-                                                    start_translation,
-                                                    time_counter)
+from zabavytranslator.core.models import App, TranslationPayload, TranslationRequest
+from zabavytranslator.infrastructure.shared import start_translation, time_counter
+from zabavytranslator.logger import DEFAULT_LOG_LEVEL, configure_logging
 
-cli_logger: logging.Logger = logging.getLogger("zabavytranslator.cli")
+cli_logger = configure_logging("zabavytranslator.cli")
 
 
 @dataclass(frozen=True)
 class APIConfig:
     host: str = "127.0.0.1"
     port: int = 8000
-    reload: bool = False
+    log_level: int = DEFAULT_LOG_LEVEL
 
 
 @dataclass(frozen=True)
 class GUIConfig:
-    reload: bool = False
+    log_level: int = DEFAULT_LOG_LEVEL
 
 
 def build_cli_parser(app: App) -> argparse.ArgumentParser:
-    parser: argparse.ArgumentParser = argparse.ArgumentParser(
+    parser = argparse.ArgumentParser(
         prog=app.name,
         description=app.description,
         exit_on_error=False,
@@ -122,25 +119,24 @@ def build_cli_parser(app: App) -> argparse.ArgumentParser:
     return parser
 
 
-def start_api_server(config: APIConfig):
-    cli_logger.info(f"Starting FastAPI server on http://{config.host}:{config.port}")
-    api_logger = logging.getLogger("zabavytranslator.api")
-    api_logger.level = cli_logger.level
+def start_api_server(config: APIConfig) -> int:
+    cli_logger.info("Starting FastAPI server on http://%s:%s", config.host, config.port)
     uvicorn.run(
         "zabavytranslator.presentation.api:translation_app",
         host=config.host,
         port=config.port,
-        reload=config.reload,
+        reload=config.log_level > 0,
+        log_level=config.log_level,
     )
     return 0
 
 
-def start_gui_window(config: GUIConfig):
-    cli_logger.info(f"Starting GUI window.")
+def start_gui_window(config: GUIConfig) -> int:
+    cli_logger.info("Starting GUI window (reload=%s).", config.log_level)
     return 0
 
 
-def validate_args(args: argparse.Namespace):
+def validate_args(args: argparse.Namespace) -> None:
     if args.text is None and args.file is None:
         raise ValueError("TEXT and FILE arguments have empty values.")
     if args.file is not None:
@@ -155,14 +151,13 @@ def validate_args(args: argparse.Namespace):
 
 
 @time_counter(logger=cli_logger)
-def start_cli_translation(args: argparse.Namespace):
+def start_cli_translation(args: argparse.Namespace) -> TranslationPayload:
     cli_logger.info("Creating translation request.")
     command = TranslationPayload(
         request=TranslationRequest(
             text=str(args.text),
             source=LanguageType(args.source.strip().lower()),
-            targets=[LanguageType(code.strip().lower())
-                     for code in args.targets.split(",")],
+            targets=[LanguageType(code.strip().lower()) for code in args.targets.split(",")],
             device=args.device,
         )
     )
@@ -171,30 +166,32 @@ def start_cli_translation(args: argparse.Namespace):
 
 
 def parse_args(parser: argparse.ArgumentParser, argv: Sequence[str] | None = None) -> int:
-    args: argparse.Namespace = parser.parse_args(
-        args=list(argv) if argv is not None else None)
+    args = parser.parse_args(args=list(argv) if argv is not None else None)
     try:
-        log_level: int = args.verbose*10
-        configure_logging(cli_logger, log_level)
+        log_level = args.verbose * 10
+        cli_logger.setLevel(log_level)
         if args.api:
             api_config = APIConfig(
                 host=args.api_host,
                 port=args.api_port,
-                reload=args.verbose > 0,
+                log_level=log_level,
             )
             return start_api_server(api_config)
         if args.gui:
             gui_config = GUIConfig(
-                reload=args.verbose > 0,
+                log_level=log_level,
             )
             return start_gui_window(gui_config)
         validate_args(args)
     except Exception as err:
-        cli_logger.error(f"Error: {err}")
+        cli_logger.error("Error: %s", err)
         return 2
     try:
-        start_cli_translation(args)
+        payload: TranslationPayload = start_cli_translation(args)
+        print(f"[{payload.request.source.value}] {payload.request.text}")
+        for entry in payload.result.values():
+            print(f"[{entry.target.value}] {entry.result}")
     except Exception as err:
-        cli_logger.error(f"Error: {err}")
+        cli_logger.error("Error: %s", err)
         return 1
     return 0

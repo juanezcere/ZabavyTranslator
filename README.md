@@ -43,8 +43,8 @@ Translate `.md` documents into multiple languages while preserving code blocks, 
 - 🖥️ **CPU-only inference** under `torch.no_grad()`, works offline
 - 📁 **Output pattern** `<filename>_<language>.md` in strict UTF-8
 - ⏭️ **Skips same-language targets** — a target equal to the source is omitted automatically
-- 📝 **Centralized logging** driven by `LOG_LEVEL`, written to a per-execution file
-  `zabavytranslator_<AAAAMMDD_HHMMSS>.log` under `~/.local/share/zabavytranslator/logs`
+- 📝 **Centralized logging** driven by `LOG_LEVEL` (name or number), written to a per-execution file
+  `zabavytranslator_<AAAAMMDD_HHMMSS>_<id>.log` under `~/.local/share/zabavytranslator/logs`
   (override with `ZABAVY_LOG_DIR`)
 
 ## 📦 Requirements

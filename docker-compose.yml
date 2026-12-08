@@ -1,0 +1,28 @@
+services:
+  engine_service:
+    image: ZabavyTranslator:latest
+    build:
+      context: .
+      target: production
+      dockerfile: Dockerfile
+    networks:
+      - translator_network
+    volumes:
+      - translator_volume:/usr/src/app/data/
+      - logs_volume:/usr/src/app/data/logs/
+    env_file:
+      - .env
+    depends_on:
+      database_service:
+        condition: service_healthy
+      broker_service:
+        condition: service_healthy
+    restart: on-failure:3
+    deploy:
+      replicas: 1
+
+volumes:
+  translator_volume:
+    driver: local
+  logs_volume:
+    driver: local

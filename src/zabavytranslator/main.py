@@ -11,11 +11,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         name=get_env("APP_NAME"),
         title=get_env("APP_TITLE"),
         version=get_env("APP_VERSION"),
-        description=get_env("APP_DESCRIPTION"),
-        environment=get_env("APP_ENVIRONMENT"),
+        description=get_env("APP_DESCRIPTION") or "",
+        environment=get_env("APP_ENVIRONMENT") or "dev",
+        path=get_env("APP_PATH") or "./data/",
     )
     parser = build_cli_parser(app)
     return parse_args(parser, argv)
+
 
 if __name__ == "__main__":
     sys.exit(main())

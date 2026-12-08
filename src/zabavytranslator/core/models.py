@@ -11,6 +11,7 @@ class App:
     version: str = "0.1.0"
     description: str = ""
     environment: str = "dev"
+    path: str = "./data/"
 
 
 @dataclass(frozen=False)

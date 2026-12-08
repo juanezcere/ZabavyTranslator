@@ -22,3 +22,6 @@ htmlcov/
 
 # Hugging Face model cache
 .cache/huggingface/
+
+# Data folder
+data/

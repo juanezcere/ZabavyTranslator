@@ -5,7 +5,7 @@ from zabavytranslator.core.models import TranslationPayload, TranslatorConfig
 from zabavytranslator.core.ports import ICommand
 
 
-class TextTranslator(ICommand):
+class TextTranslatorCommand(ICommand):
     def __init__(self, config: TranslatorConfig, payload: TranslationPayload):
         self.target: LanguageType = config.target
         self.model: Any = config.model

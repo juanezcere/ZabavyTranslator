@@ -169,6 +169,7 @@ def parse_args(parser: argparse.ArgumentParser, argv: Sequence[str] | None = Non
     args = parser.parse_args(args=list(argv) if argv is not None else None)
     try:
         log_level = args.verbose * 10
+        print("Log Level:", log_level)
         cli_logger.setLevel(log_level)
         if args.api:
             api_config = APIConfig(
@@ -183,15 +184,15 @@ def parse_args(parser: argparse.ArgumentParser, argv: Sequence[str] | None = Non
             )
             return start_gui_window(gui_config)
         validate_args(args)
-    except Exception as err:
-        cli_logger.error("Error: %s", err)
+    except (ValueError, KeyError) as err:
+        cli_logger.error("Invalid payload data: %s", err)
         return 2
     try:
         payload: TranslationPayload = start_cli_translation(args)
         print(f"[{payload.request.source.value}] {payload.request.text}")
         for entry in payload.result.values():
             print(f"[{entry.target.value}] {entry.result}")
-    except Exception as err:
+    except (ValueError, KeyError) as err:
         cli_logger.error("Error: %s", err)
         return 1
     return 0

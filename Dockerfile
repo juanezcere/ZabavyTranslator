@@ -10,7 +10,7 @@ WORKDIR /usr/src/app
 COPY pyproject.toml uv.lock README.md ./
 COPY ./src ./src
 
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --extra api --no-dev
 
 # -------------------------------------------------------------------
 # PRODUCTION STAGE.

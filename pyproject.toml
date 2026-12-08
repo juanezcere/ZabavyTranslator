@@ -21,6 +21,10 @@ api = [
     "uvicorn>=0.30.0",
 ]
 
+[project.optional-dependencies]
+gui = [
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8.0.0",

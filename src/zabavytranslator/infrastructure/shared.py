@@ -7,7 +7,7 @@ from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 from zabavytranslator.core.enums import LanguageType
 from zabavytranslator.core.models import TranslationPayload, TranslationResult, TranslatorConfig
 from zabavytranslator.core.ports import ICommand
-from zabavytranslator.infrastructure.translator import TextTranslator
+from zabavytranslator.infrastructure.translator import TextTranslatorCommand
 
 
 def time_counter(logger: logging.Logger):
@@ -52,7 +52,7 @@ def start_translation(payload: TranslationPayload, logger: logging.Logger) -> Tr
             target_language=target_language,
             device_name=payload.request.device,
         )
-        translator = TextTranslator(config, payload=payload)
+        translator = TextTranslatorCommand(config, payload=payload)
         translators.append(translator)
         payload.result[target_language] = TranslationResult(target=target_language, result="")
     logger.info(
@@ -61,9 +61,8 @@ def start_translation(payload: TranslationPayload, logger: logging.Logger) -> Tr
         len(payload.request.targets),
     )
     logger.debug("Source [%s]: %s", payload.request.source.value, payload.request.text)
-    for translator in translators:
-        translator.execute()
+    [translator.execute() for translator in translators]
     for entry in payload.result.values():
         logger.debug("Result [%s]: %s", entry.target.value, entry.result)
-    logger.info("Translation batch completed (%d outputs).", len(payload.result))
+    logger.info("Translation completed (%d outputs).", len(payload.result))
     return payload

@@ -1,5 +1,3 @@
-import logging
-
 from fastapi import FastAPI, HTTPException, Request, status
 from pydantic import BaseModel, Field
 

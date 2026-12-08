@@ -1,11 +1,11 @@
 """Logging configuration for the application."""
 
 import logging
+import sys
 from datetime import datetime
 from os import getpid
 from pathlib import Path
 from socket import gethostname
-import sys
 from typing import Any
 from uuid import uuid4
 

@@ -38,6 +38,13 @@ def test_api_translate_endpoint_runs_through_stack(monkeypatch):
     }
 
 
+def test_api_index_page_served():
+    client = TestClient(translation_app)
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "Zabavy Translator" in response.text
+
+
 def test_cli_main_flow_translates_and_prints(monkeypatch, capsys):
     def fake_start_translation(command, logger):
         for target in command.request.targets:

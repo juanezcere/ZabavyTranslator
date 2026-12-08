@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from zabavytranslator.core.enums import LanguageType
@@ -7,6 +10,7 @@ from zabavytranslator.infrastructure.shared import start_translation, time_count
 from zabavytranslator.logger import configure_logging
 
 api_logger = configure_logging("zabavytranslator.api")
+INDEX_HTML_PATH = Path(__file__).with_name("index.html")
 
 
 class TranslationRequestDTO(BaseModel):
@@ -74,6 +78,12 @@ async def log_http_requests(request: Request, call_next):
         response.status_code,
     )
     return response
+
+
+@translation_app.get("/", response_class=HTMLResponse, status_code=status.HTTP_200_OK)
+def index_page() -> HTMLResponse:
+    api_logger.debug("Index page requested.")
+    return HTMLResponse(INDEX_HTML_PATH.read_text(encoding="utf-8"))
 
 
 @translation_app.get("/health", status_code=status.HTTP_200_OK)

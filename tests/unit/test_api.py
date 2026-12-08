@@ -16,6 +16,14 @@ def test_health_check(client):
     assert response.json() == {"status": "ok"}
 
 
+def test_index_page_returns_html(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "Zabavy Translator" in response.text
+    assert 'id="themeToggle"' in response.text
+
+
 def test_translate_endpoint_returns_results(monkeypatch, client):
     def fake_start_translation(command, logger):
         for target in command.request.targets:

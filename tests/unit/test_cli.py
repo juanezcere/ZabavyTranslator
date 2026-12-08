@@ -65,13 +65,15 @@ def test_start_cli_translation_builds_payload_and_calls_service(monkeypatch):
 
 
 def test_parse_args_returns_2_on_validation_error():
-    parser = build_cli_parser(make_app())
-    exit_code = parse_args(parser, ["-t", "hello"])
+    app = make_app()
+    parser = build_cli_parser(app)
+    exit_code = parse_args(app, parser, ["-t", "hello"])
     assert exit_code == 2
 
 
 def test_parse_args_api_mode_starts_server(monkeypatch):
-    parser = build_cli_parser(make_app())
+    app = make_app()
+    parser = build_cli_parser(app)
     called = {}
 
     def fake_start_api_server(config: APIConfig):
@@ -79,7 +81,7 @@ def test_parse_args_api_mode_starts_server(monkeypatch):
         return 0
 
     monkeypatch.setattr("zabavytranslator.presentation.cli.start_api_server", fake_start_api_server)
-    exit_code = parse_args(parser, ["--api", "--host", "0.0.0.0", "--port", "9000"])
+    exit_code = parse_args(app, parser, ["--api", "--host", "0.0.0.0", "--port", "9000"])
 
     assert exit_code == 0
     assert called["config"].host == "0.0.0.0"
@@ -88,7 +90,8 @@ def test_parse_args_api_mode_starts_server(monkeypatch):
 
 
 def test_parse_args_verbose_sets_debug(monkeypatch):
-    parser = build_cli_parser(make_app())
+    app = make_app()
+    parser = build_cli_parser(app)
     cli_logger = logging.getLogger("zabavytranslator.cli")
     cli_logger.setLevel(logging.INFO)
 
@@ -96,7 +99,7 @@ def test_parse_args_verbose_sets_debug(monkeypatch):
         return 0
 
     monkeypatch.setattr("zabavytranslator.presentation.cli.start_api_server", fake_start_api_server)
-    exit_code = parse_args(parser, ["--api", "-v"])
+    exit_code = parse_args(app, parser, ["--api", "-v"])
 
     assert exit_code == 0
     assert cli_logger.level == 10

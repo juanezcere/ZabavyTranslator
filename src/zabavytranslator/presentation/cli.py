@@ -22,6 +22,8 @@ class APIConfig:
 
 @dataclass(frozen=True)
 class GUIConfig:
+    app_name: str
+    app_title: str
     log_level: int = DEFAULT_LOG_LEVEL
 
 
@@ -132,8 +134,12 @@ def start_api_server(config: APIConfig) -> int:
 
 
 def start_gui_window(config: GUIConfig) -> int:
-    cli_logger.info("Starting GUI window (reload=%s).", config.log_level)
-    return 0
+    from zabavytranslator.presentation.gui import start_gui_window as launch_gui_window
+
+    cli_logger.info("Starting GUI window.")
+    return launch_gui_window(
+        name=config.app_name, title=config.app_title, log_level=config.log_level
+    )
 
 
 def validate_args(args: argparse.Namespace) -> None:
@@ -165,7 +171,7 @@ def start_cli_translation(args: argparse.Namespace) -> TranslationPayload:
     return command
 
 
-def parse_args(parser: argparse.ArgumentParser, argv: Sequence[str] | None = None) -> int:
+def parse_args(app: App, parser: argparse.ArgumentParser, argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(args=list(argv) if argv is not None else None)
     try:
         log_level = args.verbose * 10
@@ -180,6 +186,8 @@ def parse_args(parser: argparse.ArgumentParser, argv: Sequence[str] | None = Non
             return start_api_server(api_config)
         if args.gui:
             gui_config = GUIConfig(
+                app_name=app.name,
+                app_title=app.title,
                 log_level=log_level,
             )
             return start_gui_window(gui_config)

@@ -16,7 +16,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         path=get_env("APP_PATH") or "./data/",
     )
     parser = build_cli_parser(app)
-    return parse_args(parser, argv)
+    return parse_args(app, parser, argv)
 
 
 if __name__ == "__main__":

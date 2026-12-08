@@ -51,7 +51,6 @@ echo "Testing on '$BRANCH'..."
 
 uv run --with pip-audit pip-audit --local
 uv run ruff format .
-uv run ruff check .
+uv run ruff check . --fix
 uv run mypy src
-uv run pytest tests/unit --cov -q
-uv run pytest tests/integration -q
+uv run pytest tests --cov -q

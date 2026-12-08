@@ -1,7 +1,7 @@
 [project]
 name = "zabavytranslator"
 version = "0.2.0"
-description = "Translate `.md` documents into multiple languages while preserving code blocks, tables, links and images **byte-for-byte** — fully private, no external APIs, no cloud."
+description = "Offline text translator using local Hugging Face MarianMT models (CPU or CUDA)."
 readme = "README.md"
 authors = [
     { name = "Juanez", email = "juanezcere@gmail.com" }
@@ -20,9 +20,8 @@ api = [
     "fastapi>=0.115.0",
     "uvicorn>=0.30.0",
 ]
-
-[project.optional-dependencies]
 gui = [
+    "PySide6>=6.8.0",
 ]
 
 [dependency-groups]
@@ -47,6 +46,12 @@ url = "https://download.pytorch.org/whl/cpu"
 target-version = "py314"
 line-length = 100
 src = ["src"]
+
+[[tool.mypy.overrides]]
+module = [
+  "PySide6.*",
+]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

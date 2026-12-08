@@ -28,10 +28,19 @@ htmlcov/
 .github/
 .azure/
 
-# Data folder
-data/
-
-# Tests
-tests/
+# IDE, logs, and documentation
+.vscode/
+.idea/
+*.log
+logs/
+*.md
 docs/
+
+# Data folder, tests and scripts
+data/
+tests/
 scripts/
+
+# Exclude Dockerfiles from the image filesystem
+Dockerfile*
+.dockerignore

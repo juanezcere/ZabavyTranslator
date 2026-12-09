@@ -28,6 +28,8 @@ def test_build_cli_parser_defaults():
     assert args.api is False
     assert args.gui is False
     assert args.verbose == 0
+    assert args.override is False
+    assert args.output is None
 
 
 def test_validate_args_requires_text_or_file():
@@ -54,13 +56,16 @@ def test_start_cli_translation_builds_payload_and_calls_service(monkeypatch):
         "zabavytranslator.presentation.cli.start_translation", fake_start_translation
     )
 
-    args = argparse.Namespace(text="hello", source="en", targets="es,fr", device="cpu")
+    args = argparse.Namespace(
+        text="hello", source="en", targets="es,fr", device="cpu", override=False
+    )
     payload = start_cli_translation(args)
 
     assert payload.request.text == "hello"
     assert payload.request.source == LanguageType.English
     assert payload.request.targets == [LanguageType.Spanish, LanguageType.French]
     assert payload.request.device == "cpu"
+    assert payload.request.override is False
     assert captured["logger_name"] == "zabavytranslator.cli"
 
 
@@ -69,6 +74,53 @@ def test_parse_args_returns_2_on_validation_error():
     parser = build_cli_parser(app)
     exit_code = parse_args(app, parser, ["-t", "hello"])
     assert exit_code == 2
+
+
+def test_validate_args_requires_output_for_file(tmp_path):
+    source = tmp_path / "note.txt"
+    source.write_text("hello", encoding="utf-8")
+    args = argparse.Namespace(
+        text=None, file=str(source), targets="es", source="en", device=None, output=None
+    )
+    with pytest.raises(ValueError, match="Output directory"):
+        validate_args(args)
+
+
+def test_validate_args_rejects_unsupported_extension(tmp_path):
+    source = tmp_path / "note.pdf"
+    source.write_text("hello", encoding="utf-8")
+    args = argparse.Namespace(
+        text=None, file=str(source), targets="es", source="en", device=None, output=str(tmp_path)
+    )
+    with pytest.raises(ValueError, match="Unsupported file type"):
+        validate_args(args)
+
+
+def test_parse_args_file_mode_calls_file_translation(monkeypatch, tmp_path, capsys):
+    app = make_app()
+    parser = build_cli_parser(app)
+    source = tmp_path / "note.txt"
+    source.write_text("hello", encoding="utf-8")
+    output = tmp_path / "out"
+    called = {}
+
+    def fake_start_file_translation(**kwargs):
+        called.update(kwargs)
+        return {LanguageType.Spanish: output / "note.es.txt"}
+
+    monkeypatch.setattr(
+        "zabavytranslator.presentation.cli.start_file_translation", fake_start_file_translation
+    )
+
+    exit_code = parse_args(
+        app, parser, ["-f", str(source), "-l", "es", "-o", str(output), "--override"]
+    )
+
+    assert exit_code == 0
+    assert called["source_path"] == source.resolve()
+    assert called["output_dir"] == output.resolve()
+    assert called["override"] is True
+    assert "[es]" in capsys.readouterr().out
 
 
 def test_parse_args_api_mode_starts_server(monkeypatch):
@@ -86,7 +138,7 @@ def test_parse_args_api_mode_starts_server(monkeypatch):
     assert exit_code == 0
     assert called["config"].host == "0.0.0.0"
     assert called["config"].port == 9000
-    assert called["config"].log_level == 0
+    assert called["config"].log_level == 20
 
 
 def test_parse_args_verbose_sets_debug(monkeypatch):
@@ -103,3 +155,4 @@ def test_parse_args_verbose_sets_debug(monkeypatch):
 
     assert exit_code == 0
     assert cli_logger.level == 10
+    assert all(handler.level == 10 for handler in cli_logger.handlers)

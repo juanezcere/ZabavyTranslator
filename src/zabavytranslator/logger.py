@@ -9,7 +9,7 @@ from socket import gethostname
 from typing import Any
 from uuid import uuid4
 
-DEFAULT_LOG_LEVEL = logging.INFO
+DEFAULT_LOG_LEVEL = logging.WARNING
 DEFAULT_LOG_DIR = Path.home() / ".local" / "share" / "zabavytranslator" / "logs"
 
 LOG_CONSOLE_FORMAT = "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
@@ -70,7 +70,7 @@ def configure_logging(
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     log_file = path / f"{name}_{timestamp}_{get_instance_id()}.log"
     file_handler = add_file_handler(log_file)
-    file_handler.setLevel(level)
+    file_handler.setLevel(logging.DEBUG)
     logger.addHandler(file_handler)
 
     file_handlers = [h for h in logger.handlers if isinstance(h, logging.FileHandler)]

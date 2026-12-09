@@ -1,12 +1,24 @@
 import logging
 import time
+from pathlib import Path
 
 import torch
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 
 from zabavytranslator.core.enums import LanguageType
-from zabavytranslator.core.models import TranslationPayload, TranslationResult, TranslatorConfig
+from zabavytranslator.core.models import (
+    FileTranslationJob,
+    TranslationPayload,
+    TranslationResult,
+    TranslatorConfig,
+)
 from zabavytranslator.core.ports import ICommand
+from zabavytranslator.infrastructure.files import (
+    ReadFileCommand,
+    WriteFileCommand,
+    build_output_path,
+    translate_file_content,
+)
 from zabavytranslator.infrastructure.translator import TextTranslatorCommand
 
 
@@ -66,3 +78,58 @@ def start_translation(payload: TranslationPayload, logger: logging.Logger) -> Tr
         logger.debug("Result [%s]: %s", entry.target.value, entry.result)
     logger.info("Translation completed (%d outputs).", len(payload.result))
     return payload
+
+
+def start_file_translation(
+    source_path: Path,
+    output_dir: Path,
+    source_language: LanguageType,
+    targets: list[LanguageType],
+    device: str | None,
+    override: bool,
+    logger: logging.Logger,
+) -> dict[LanguageType, Path]:
+    job = FileTranslationJob(
+        source_path=source_path,
+        output_dir=output_dir,
+        source_language=source_language,
+        targets=targets,
+        device=device,
+        override=override,
+    )
+    ReadFileCommand(job).execute()
+    logger.info(
+        "Translating file '%s' (%d chars) to %d target(s).",
+        source_path,
+        len(job.original_content),
+        len(targets),
+    )
+    for target_language in targets:
+        logger.debug("Creating translator from '%s' to '%s'.", source_language, target_language)
+        config: TranslatorConfig = TranslationModelFactory.create(
+            source_language=source_language,
+            target_language=target_language,
+            device_name=device,
+        )
+        translator = TextTranslatorCommand(
+            config,
+            payload=TranslationPayload(
+                result={target_language: TranslationResult(target=target_language, result="")},
+            ),
+        )
+
+        def translate_chunk(text: str, _translator: TextTranslatorCommand = translator) -> str:
+            return _translator.translate_text(text)
+
+        job.results[target_language] = translate_file_content(
+            job.original_content,
+            source_path.suffix,
+            translate_chunk,
+            override=override,
+        )
+        logger.debug("Translated file for target '%s'.", target_language.value)
+
+    WriteFileCommand(job).execute()
+    outputs = {target: build_output_path(source_path, output_dir, target) for target in targets}
+    logger.info("File translation completed (%d outputs).", len(outputs))
+    return outputs

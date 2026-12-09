@@ -33,6 +33,9 @@ def test_translation_request_defaults():
     assert request.source == LanguageType.English
     assert request.targets == []
     assert request.device is None
+    assert request.file_path is None
+    assert request.output_dir is None
+    assert request.override is False
 
 
 def test_translation_payload_holds_results():

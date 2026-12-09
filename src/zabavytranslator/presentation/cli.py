@@ -1,4 +1,5 @@
 import argparse
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -7,7 +8,11 @@ import uvicorn
 
 from zabavytranslator.core.enums import LanguageType
 from zabavytranslator.core.models import App, TranslationPayload, TranslationRequest
-from zabavytranslator.infrastructure.shared import start_translation, time_counter
+from zabavytranslator.infrastructure.shared import (
+    start_file_translation,
+    start_translation,
+    time_counter,
+)
 from zabavytranslator.logger import DEFAULT_LOG_LEVEL, configure_logging
 
 cli_logger = configure_logging("zabavytranslator.cli")
@@ -91,6 +96,21 @@ def build_cli_parser(app: App) -> argparse.ArgumentParser:
         help="Optional device override (e.g., cpu or cuda).",
     )
     parser.add_argument(
+        "--override",
+        dest="override",
+        action="store_true",
+        help="Translate JSON keys and markdown code blocks/inline code.",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        dest="output",
+        type=str,
+        required=False,
+        default=None,
+        help="Output directory for translated files.",
+    )
+    parser.add_argument(
         "-v",
         "--verbose",
         dest="verbose",
@@ -127,8 +147,8 @@ def start_api_server(config: APIConfig) -> int:
         "zabavytranslator.presentation.api:translation_app",
         host=config.host,
         port=config.port,
-        reload=config.log_level > 0,
-        log_level=config.log_level,
+        reload=config.log_level <= 10,
+        log_level="debug" if config.log_level <= 10 else "info",
     )
     return 0
 
@@ -142,16 +162,41 @@ def start_gui_window(config: GUIConfig) -> int:
     )
 
 
+SUPPORTED_FILE_EXTENSIONS = {".txt", ".md", ".json"}
+
+
+def _parse_targets(raw_targets: str) -> list[LanguageType]:
+    return [LanguageType(code.strip().lower()) for code in raw_targets.split(",") if code.strip()]
+
+
 def validate_args(args: argparse.Namespace) -> None:
     if args.text is None and args.file is None:
         raise ValueError("TEXT and FILE arguments have empty values.")
+    if args.text is not None and args.file is not None:
+        raise ValueError("Use either TEXT or FILE, not both.")
     if args.file is not None:
-        cli_logger.warning("FILE feature is not supported yet.")
         args.file = Path(args.file).resolve()
+        if not args.file.exists() or not args.file.is_file():
+            raise ValueError(f"Input file not found: {args.file}")
+        suffix = args.file.suffix.lower()
+        if suffix not in SUPPORTED_FILE_EXTENSIONS:
+            supported = ", ".join(sorted(SUPPORTED_FILE_EXTENSIONS))
+            raise ValueError(f"Unsupported file type '{suffix or '(none)'}'. Supported: {supported}")
+        if not getattr(args, "output", None):
+            raise ValueError("Output directory (-o/--output) is required when using --file.")
+        args.output = Path(args.output).resolve()
+    else:
+        output = getattr(args, "output", None)
+        args.output = Path(output).resolve() if output else None
+    raw_targets = args.targets if isinstance(args.targets, str) else ",".join(args.targets or [])
+    args.targets = _parse_targets(raw_targets)
     if not args.targets:
         raise ValueError("At least one valid target language is required.")
-    if not args.source:
-        cli_logger.info("Selecting default source language as 'en'.")
+    args.source = (
+        args.source
+        if isinstance(args.source, LanguageType)
+        else LanguageType(str(args.source).strip().lower())
+    )
     if not args.device:
         cli_logger.info("Selecting default device as 'cpu'.")
 
@@ -159,24 +204,56 @@ def validate_args(args: argparse.Namespace) -> None:
 @time_counter(logger=cli_logger)
 def start_cli_translation(args: argparse.Namespace) -> TranslationPayload:
     cli_logger.info("Creating translation request.")
+    source = (
+        args.source
+        if isinstance(args.source, LanguageType)
+        else LanguageType(str(args.source).strip().lower())
+    )
+    raw_targets = args.targets
+    if isinstance(raw_targets, str):
+        targets = _parse_targets(raw_targets)
+    else:
+        targets = [
+            t if isinstance(t, LanguageType) else LanguageType(str(t).strip().lower())
+            for t in raw_targets
+        ]
     command = TranslationPayload(
         request=TranslationRequest(
             text=str(args.text),
-            source=LanguageType(args.source.strip().lower()),
-            targets=[LanguageType(code.strip().lower()) for code in args.targets.split(",")],
+            source=source,
+            targets=targets,
             device=args.device,
+            override=bool(getattr(args, "override", False)),
         )
     )
     start_translation(command, cli_logger)
     return command
 
 
+@time_counter(logger=cli_logger)
+def start_cli_file_translation(args: argparse.Namespace) -> dict[LanguageType, Path]:
+    cli_logger.info("Creating file translation request.")
+    return start_file_translation(
+        source_path=args.file,
+        output_dir=args.output,
+        source_language=args.source,
+        targets=args.targets,
+        device=args.device,
+        override=args.override,
+        logger=cli_logger,
+    )
+
+
 def parse_args(app: App, parser: argparse.ArgumentParser, argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(args=list(argv) if argv is not None else None)
     try:
-        log_level = args.verbose * 10
+        log_level = logging.DEBUG if args.verbose > 0 else DEFAULT_LOG_LEVEL
         print("Log Level:", log_level)
         cli_logger.setLevel(log_level)
+        for handler in cli_logger.handlers:
+            if isinstance(handler, logging.FileHandler):
+                continue
+            handler.setLevel(log_level)
         if args.api:
             api_config = APIConfig(
                 host=args.api_host,
@@ -196,10 +273,15 @@ def parse_args(app: App, parser: argparse.ArgumentParser, argv: Sequence[str] | 
         cli_logger.error("Invalid payload data: %s", err)
         return 2
     try:
-        payload: TranslationPayload = start_cli_translation(args)
-        print(f"[{payload.request.source.value}] {payload.request.text}")
-        for entry in payload.result.values():
-            print(f"[{entry.target.value}] {entry.result}")
+        if args.file is not None:
+            outputs = start_cli_file_translation(args)
+            for target, output_path in outputs.items():
+                print(f"[{target.value}] {output_path}")
+        else:
+            payload: TranslationPayload = start_cli_translation(args)
+            print(f"[{payload.request.source.value}] {payload.request.text}")
+            for entry in payload.result.values():
+                print(f"[{entry.target.value}] {entry.result}")
     except (ValueError, KeyError) as err:
         cli_logger.error("Error: %s", err)
         return 1

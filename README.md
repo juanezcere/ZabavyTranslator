@@ -8,10 +8,17 @@ Offline text translator using local Hugging Face MarianMT models (CPU or CUDA).
 
 ## What it does
 
-- Translates plain text from one source language to one or more target languages.
+- Translates plain text or supported files from one source language to one or more target languages.
 - Runs locally with `transformers` + PyTorch (`Helsinki-NLP/opus-mt-{source}-{target}` models).
 - Exposes three entry modes: CLI, FastAPI API, and a PySide6 desktop GUI.
 - Writes execution logs to a local log file.
+
+### File translation
+
+- Supported formats: `.txt`, `.md`, `.json`.
+- Output files are written to `-o/--output` as `name.<lang>.ext`.
+- Translation is done by chunks (paragraph/block based) and models are loaded once per target language.
+- Default behavior preserves JSON keys and Markdown code fences/inline code; `--override` translates them too.
 
 ## Requirements
 
@@ -38,6 +45,8 @@ The first translation for a language pair downloads the corresponding Hugging Fa
 ```bash
 uv run zabavytranslator -t "Hello world" -s en -l es,fr
 uv run zabavytranslator -t "Bonjour" -s fr -l en -d cpu
+uv run zabavytranslator -f ./note.md -s en -l es,fr -o ./out
+uv run zabavytranslator -f ./data.json -s en -l es -o ./out --override
 uv run zabavytranslator --api --host 127.0.0.1 --port 8000
 uv run zabavytranslator --gui
 ```
@@ -45,7 +54,9 @@ uv run zabavytranslator --gui
 | Option | Description |
 |---|---|
 | `-t, --text TEXT` | Input text to translate |
-| `-f, --file FILE` | Input file path (declared, not implemented yet) |
+| `-f, --file FILE` | Input file to translate (`.txt`, `.md`, `.json`) |
+| `-o, --output DIR` | Output directory for translated files (`name.<lang>.ext`) |
+| `--override` | Also translate JSON keys and Markdown code blocks/inline code |
 | `-s, --source LANG` | Source language code (default: `en`) |
 | `-l, --targets LANGS` | Comma-separated target language codes (example: `es,fr,de`) |
 | `-d, --device DEVICE` | Device override (`cpu` or `cuda`) |
@@ -123,6 +134,7 @@ tests/
 
 ## Notes
 
-- `-f/--file` is present in the CLI but currently not implemented.
+- `-f/--file` requires `-o/--output`.
 - Translation quality/availability depends on the selected MarianMT model pair (`Helsinki-NLP/opus-mt-{source}-{target}`).
+- JSON output is re-serialized (format/indentation may change) but data is preserved.
 - Do not commit `.env` files or local runtime data.

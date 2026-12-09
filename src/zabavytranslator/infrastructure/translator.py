@@ -13,17 +13,19 @@ class TextTranslatorCommand(ICommand):
         self.device: str = config.device
         self.payload: TranslationPayload = payload
 
-    def execute(self) -> None:
+    def translate_text(self, text: str) -> str:
         encoded_inputs = self.tokenizer(
-            self.payload.request.text,
+            text,
             return_tensors="pt",
             padding=True,
             truncation=True,
             max_length=512,
         ).to(self.device)
         generated_tokens = self.model.generate(**encoded_inputs)
-        translated_text: str = self.tokenizer.decode(
+        return self.tokenizer.decode(
             generated_tokens[0],
             skip_special_tokens=True,
         )
-        self.payload.result[self.target].result += translated_text
+
+    def execute(self) -> None:
+        self.payload.result[self.target].result += self.translate_text(self.payload.request.text)

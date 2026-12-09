@@ -66,3 +66,16 @@ def test_text_translator_execute_writes_result():
     assert tokenizer.calls[0]["max_length"] == 512
     assert model.generate_calls
     assert tokenizer.decoded == [{"tokens": ["token-a", "token-b"], "skip_special_tokens": True}]
+
+
+def test_text_translator_translate_text_returns_value():
+    payload = TranslationPayload(
+        result={LanguageType.Spanish: TranslationResult(target=LanguageType.Spanish, result="")}
+    )
+    translator = TextTranslatorCommand(
+        TranslatorConfig(
+            target=LanguageType.Spanish, model=FakeModel(), tokenizer=FakeTokenizer(), device="cpu"
+        ),
+        payload,
+    )
+    assert translator.translate_text("hello") == "texto traducido"

@@ -1,116 +1,87 @@
-"""Unit tests for infrastructure/logging/logger_config.py (TK-008)."""
-
-import glob
 import logging
-import os
-from pathlib import Path
 
-import pytest
-
-from zabavytranslator.infrastructure.logging.logger_config import configure_logging
-
-
-@pytest.fixture()
-def isolated_log_dir(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> Path:
-    log_dir = tmp_path / "logs"
-    monkeypatch.setenv("ZABAVY_LOG_DIR", str(log_dir))
-    return log_dir
+from zabavytranslator.logger import (
+    DEFAULT_LOG_LEVEL,
+    add_console_handler,
+    add_file_handler,
+    configure_logging,
+    get_instance_id,
+    list_loggers,
+    set_loggers_level,
+)
 
 
-class TestConfigureLogging:
-    def test_installs_stream_and_file_handlers(
-        self, isolated_log_dir: Path
-    ) -> None:
-        configure_logging()
-        handlers = logging.getLogger().handlers
-        assert len(handlers) == 2
-        assert {type(h) for h in handlers} == {
-            logging.StreamHandler,
-            logging.FileHandler,
-        }
-
-    def test_default_level_is_info(self) -> None:
-        configure_logging()
-        assert logging.getLogger().level == logging.INFO
-
-    def test_level_from_environment(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("LOG_LEVEL", "DEBUG")
-        configure_logging()
-        assert logging.getLogger().level == logging.DEBUG
-
-    def test_invalid_env_falls_back_to_info(self, caplog: pytest.LogCaptureFixture) -> None:
-        old = os.getenv("LOG_LEVEL")
-        os.environ["LOG_LEVEL"] = "NONSENSE"
-        try:
-            configure_logging()
-        finally:
-            if old is None:
-                os.environ.pop("LOG_LEVEL", None)
-            else:
-                os.environ["LOG_LEVEL"] = old
-        assert logging.getLogger().level == logging.INFO
-
-    def test_explicit_level_parameter(self) -> None:
-        configure_logging(logging.ERROR)
-        assert logging.getLogger().level == logging.ERROR
+def _reset_logger(name: str) -> logging.Logger:
+    logger = logging.getLogger(name)
+    for handler in list(logger.handlers):
+        logger.removeHandler(handler)
+        handler.close()
+    logger.setLevel(logging.NOTSET)
+    logger.propagate = True
+    return logger
 
 
-class TestLogCapAndFormat:
-    def test_levels_and_format(
-        self,
-        capsys: pytest.CaptureFixture[str],
-        isolated_log_dir: Path,
-    ) -> None:
-        configure_logging(logging.DEBUG)
-        logger = logging.getLogger("zabavytranslator.core")
-        logger.info("starting")
-        logger.warning("a warning")
-        logger.error("an error")
-
-        err = capsys.readouterr().err
-        assert "[INFO][zabavytranslator.core] starting" in err
-        assert "[WARNING][zabavytranslator.core] a warning" in err
-        assert "[ERROR][zabavytranslator.core] an error" in err
-
-    def test_below_level_not_emitted(
-        self,
-        capsys: pytest.CaptureFixture[str],
-        isolated_log_dir: Path,
-    ) -> None:
-        configure_logging(logging.WARNING)
-        logger = logging.getLogger("zabavytranslator.core")
-        logger.info("should not appear")
-        logger.error("an error")
-        err = capsys.readouterr().err
-        assert "should not appear" not in err
-        assert "[ERROR][zabavytranslator.core] an error" in err
+def test_get_instance_id_has_expected_parts():
+    instance_id = get_instance_id()
+    parts = instance_id.split("-")
+    assert len(parts) == 3
+    assert parts[1].isdigit()
+    assert len(parts[2]) == 6
 
 
-class TestFileLogging:
-    def test_creates_per_execution_log_file(
-        self, isolated_log_dir: Path
-    ) -> None:
-        configure_logging()
-        files = glob.glob(str(isolated_log_dir / "zabavytranslator_*.log"))
-        assert len(files) == 1
+def test_add_console_handler_returns_stream_handler():
+    handler = add_console_handler()
+    assert isinstance(handler, logging.StreamHandler)
+    assert not isinstance(handler, logging.FileHandler)
+    handler.close()
 
-    def test_log_file_matches_name_pattern(
-        self, isolated_log_dir: Path
-    ) -> None:
-        configure_logging(logging.INFO)
-        files = glob.glob(str(isolated_log_dir / "zabavytranslator_*.log"))
-        assert files, "no log file created"
-        assert Path(files[0]).parent == isolated_log_dir
 
-    def test_actual_events_are_written_to_file(
-        self, isolated_log_dir: Path
-    ) -> None:
-        configure_logging(logging.DEBUG)
-        logger = logging.getLogger("zabavytranslator.services")
-        logger.info("hello file")
-        files = glob.glob(str(isolated_log_dir / "zabavytranslator_*.log"))
-        assert len(files) == 1
-        content = Path(files[0]).read_text(encoding="utf-8")
-        assert "[INFO][zabavytranslator.services] hello file" in content
+def test_add_file_handler_writes_file(tmp_path):
+    log_file = tmp_path / "app.log"
+    handler = add_file_handler(log_file)
+    logger = logging.getLogger("zabavytranslator.test.file_handler")
+    logger.handlers.clear()
+    logger.setLevel(logging.INFO)
+    logger.addHandler(handler)
+    logger.info("hello")
+    handler.close()
+    logger.removeHandler(handler)
+
+    assert log_file.exists()
+    assert "hello" in log_file.read_text(encoding="utf-8")
+
+
+def test_configure_logging_creates_handlers_and_file(tmp_path):
+    logger = _reset_logger("zabavytranslator.test.configure")
+    configured = configure_logging(
+        "zabavytranslator.test.configure", level=logging.INFO, path=tmp_path
+    )
+
+    assert configured is logger
+    assert logger.level == logging.INFO
+    stream_handlers = [
+        h
+        for h in logger.handlers
+        if isinstance(h, logging.StreamHandler) and not isinstance(h, logging.FileHandler)
+    ]
+    file_handlers = [h for h in logger.handlers if isinstance(h, logging.FileHandler)]
+    assert len(stream_handlers) == 1
+    assert len(file_handlers) == 1
+    assert file_handlers[0].baseFilename.startswith(str(tmp_path))
+
+
+def test_list_loggers_filters_by_keyword():
+    _reset_logger("zabavytranslator.test.listing.alpha")
+    _reset_logger("zabavytranslator.test.listing.beta")
+    result = list_loggers("listing.alpha")
+    assert "zabavytranslator.test.listing.alpha" in result
+    assert "zabavytranslator.test.listing.beta" not in result
+
+
+def test_set_loggers_level_updates_loggers():
+    logger = _reset_logger("zabavytranslator.test.setlevel")
+    logger.setLevel(logging.WARNING)
+    set_loggers_level(logging.DEBUG)
+    assert logging.getLogger().level == logging.DEBUG
+    assert logging.getLogger("zabavytranslator.test.setlevel").level == logging.DEBUG
+    set_loggers_level(DEFAULT_LOG_LEVEL)

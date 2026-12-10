@@ -1,13 +1,18 @@
-name: CI
+name: CI - Lint & Validations
 
 on:
   push:
-    branches: [dev, qa, main]
+    branches: [main, qa, dev]
   pull_request:
-    branches: [dev, qa, main]
+    branches: [main, qa, dev]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test:
+  validate:
+    name: Type-check, Lint & Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -15,40 +20,23 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
 
-      - name: Set up Python 3.12
-        run: uv python install 3.12
-
-      - name: Cache Hugging Face models
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/huggingface
-          key: hf-nllb-200-distilled-600M-${{ runner.os }}
-
-      - name: Install dependencies
-        run: uv sync --all-extras --group dev
-
-      - name: Lint
-        run: uv run ruff check .
-
-      - name: Run unit tests with coverage
-        run: uv run pytest tests/unit --cov -q
-
-      - name: Run integration tests (CPU inference, cached model)
-        run: uv run pytest tests/integration -q
-
-  audit:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-
-      - name: Set up Python 3.12
-        run: uv python install 3.12
+      - name: Set up Python 3.14
+        run: uv python install 3.14
 
       - name: Install dependencies
         run: uv sync --all-extras --group dev
 
       - name: Security audit of dependencies
         run: uv run --with pip-audit pip-audit --local
+
+      - name: Lint checking
+        run: uv run ruff check .
+
+      - name: Type checking
+        run: uv run mypy src
+
+      - name: Run unit tests with coverage
+        run: uv run pytest tests/unit --cov -q
+
+      - name: Run integration tests (CPU inference, cached model)
+        run: uv run pytest tests/integration -q

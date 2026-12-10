@@ -9,7 +9,7 @@ wheels/
 # Virtual environments
 .venv
 
-# Environment files (never commit secrets)
+# Environment files
 .env
 .env.*
 !.env.example
@@ -19,6 +19,10 @@ wheels/
 htmlcov/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 
 # Hugging Face model cache
 .cache/huggingface/
+
+# Data folder
+data/

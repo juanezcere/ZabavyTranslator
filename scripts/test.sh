@@ -38,11 +38,14 @@ case "$ENVIRONMENT" in
   api)
     uv sync --extra api --no-dev
     ;;
+  gui)
+    uv sync --extra gui --no-dev
+    ;;
   dev)
-    uv sync --extra api --group dev
+    uv sync --extra api --extra gui --group dev
     ;;
   *)
-    echo "Error: Unsupported environment '$ENVIRONMENT'. Use 'base', 'api', or 'dev'." >&2
+    echo "Error: Unsupported environment '$ENVIRONMENT'. Use 'base', 'api', 'gui', or 'dev'." >&2
     exit 2
     ;;
 esac

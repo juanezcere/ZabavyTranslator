@@ -1,45 +1,42 @@
 # AGENTS.md
 
-Offline Markdown translator using local CPU Hugging Face models. This repo is a fresh `uv` scaffold — only `src/zabavytranslator/__init__.py` exists. Everything else below is the target design, not yet implemented code.
+Local text/file translator built with Python + `uv`. The codebase provides CLI, FastAPI, and PySide6 GUI entry points over a shared translation flow.
 
-## Source of truth
+## Current state (actual)
 
-- `DESCRIPTION.md` is the authoritative design spec (DDD + SOLID, written in Spanish). It contains the requirements matrix (REQ-01…10), acceptance criteria, and the SOLID architecture.
-- `BACKLOG.md` is the work-tracking file. It is the single source of truth for progress: resume work from the **Resume here** section, follow task IDs and dependencies, and update it as tasks are done. Do not re-analyze the whole project when resuming.
+- Package: `zabavytranslator` (`src/zabavytranslator/`).
+- Entry point: `zabavytranslator = zabavytranslator:main` (`src/zabavytranslator/main.py`).
+- CLI (`src/zabavytranslator/presentation/cli.py`): parses args, runs text/file translation, or starts API/GUI.
+- API (`src/zabavytranslator/presentation/api.py`): FastAPI app with `GET /`, `GET /health`, and `POST /translate`.
+- GUI (`src/zabavytranslator/presentation/gui.py`): PySide6 window; runs translation in a `QThread`.
+- Translation flow (`src/zabavytranslator/infrastructure/shared.py`): builds one MarianMT model per target (`Helsinki-NLP/opus-mt-{source}-{target}`) via `transformers`/PyTorch and executes translator commands.
+- File flow (`src/zabavytranslator/infrastructure/files.py`): read/write commands and format-aware chunk translation for `.txt`, `.md`, `.json`.
+- Domain: `src/zabavytranslator/core/` (`enums.py`, `models.py`, `ports.py`).
+- Logging: `src/zabavytranslator/logger.py` (console + timestamped file; default dir `~/.local/share/zabavytranslator/logs`).
+- Tests: `tests/unit/` and `tests/integration/` (real-model integration is opt-in).
 
-## Current state (all 17 BACKLOG tasks done)
+## Important reality checks
 
-Full end-to-end pipeline implemented and tested: `main.py` CLI (argparse) →
-`TranslationService` → `HuggingFaceProvider` (NLLB) + `MarkdownProcessor`
-(marko, no gfm). See ARCHITECTURE notes in TK-009/TK-012 for hard-won details
-(Transformers 5.x API quirks, markdown processor losslessness/link-URL gotcha).
+- `README.md` must reflect the real implementation. Do not describe NLLB/marko/Markdown translation/services layers unless they exist in code.
+- Python version is `3.14` (`.python-version`, `pyproject.toml` `requires-python >=3.14`).
+- `-f/--file` is implemented for `.txt/.md/.json` and requires `-o/--output`. `--override` translates JSON keys and Markdown code/inline code.
+- `core/` is pure domain; do not configure handlers there.
+- Translation/provider code currently lives in `infrastructure/` (not a separate `services/` or `application/` layer in this tree).
 
-## Layout (planned, per DESCRIPTION.md §7)
+## Commands
 
-- `src/zabavytranslator/` — package root. Import path is `zabavytranslator` (NO underscore).
-  - `core/` — pure domain: `types.py` (`Language` enum with ISO codes: auto/es/en/fr/de/pt/it), `models.py` (DTOs), `exceptions.py` (`TranslationError`, `DocumentProcessError`)
-  - `application/` — contracts only: `translator_interface.py` (`ITranslatorProvider`), `document_interface.py` (`IDocumentProcessor`)
-  - `services/` — orchestration: `translation_service.py`
-  - `infrastructure/` — implementations: `logging/logger_config.py`, `providers/hugging_face_provider.py`, `processors/markdown_processor.py`
-- `tests/unit/` (mocks) and `tests/integration/` (real CPU inference + filesystem I/O)
-
-## Gotchas
-
-- DESCRIPTION.md §7 tree shows `zabavy_translator/` and `init.py` — aspirational/typos. The real package dir and import are `zabavytranslator`.
-- Python is 3.12 (`.python-version`, `pyproject.toml` requires `>=3.12`), not the "3.10+" stated in DESCRIPTION.md.
-- Dependency inversion is enforced: layers depend only on `application/` interfaces. Never import `torch`/`transformers`/markdown parser outside `infrastructure/`.
-- Tech decisions (recorded in BACKLOG TK-001/TK-002/TK-009): markdown parser = **marko**; linter = **ruff** (line-length 100); model = **facebook/nllb-200-distilled-600M** (multilingual, covers es/en/fr/de/pt/it in one model). `torch` is installed **CPU-only** via the pinned `[[tool.uv.index]]` → `https://download.pytorch.org/whl/cpu`; never reintroduce GPU/`torchvision`/`torchaudio` builds.
-- Coverage is enforced via `pytest --cov` with `fail_under = 80`; the 80% target is part of the Definition of Done.
-- `transformers` **v5.x removed the `translation` pipeline task**; the provider drives `AutoModelForSeq2SeqLM` + `AutoTokenizer` directly (`set_src_lang_special_tokens`, `convert_tokens_to_ids`, `generate(forced_bos_token_id=...)`). Do not use `pipeline("translation", ...)`. Also `HuggingFaceProvider` lazy-loads via an injectable `engine_factory` for tests.
-
-## Commands (`uv`)
-
-- `uv run python ...` — run inside the project env (no venv committed).
-- `uv add <pkg>` / `uv sync` — manage deps; no `requirements.txt` in use.
-- Entry point: console script `zabavytranslator` → `zabavytranslator:main`.
+- `uv sync` (deps)
+- `uv sync --extra api` / `uv sync --extra gui`
+- `uv run zabavytranslator -t "Hello" -s en -l es,fr`
+- `uv run zabavytranslator -f ./note.md -s en -l es -o ./out`
+- `uv run zabavytranslator --api` / `uv run zabavytranslator --gui`
+- `uv run pytest -q`
+- `uv run ruff check .`
 
 ## Conventions
 
-- Strict typing, `snake_case`, no `Any` without justification. Apply SOLID + design patterns; TDD — a task is not done without its unit/integration test.
-- `LOG_LEVEL` env var drives global log level; modules use `logging.getLogger(__name__)`; `core/` never configures handlers.
-- Commit/branch workflow: follow the global conventions — branch names `feat|fix|refactor|docs|chore/{name}`, commits prefixed `(AI)` in Conventional Commits format, merge `feat/*` → `dev` → `qa` → `main`.
+- Use `uv` for deps/running; no committed venv.
+- Strict typing, `snake_case`, no `Any` without justification.
+- Use `logging.getLogger(__name__)` in modules; central config in `logger.py`.
+- Do not commit `.env*` or local runtime/log/data artifacts.
+- Branch/commit workflow: `feat|fix|refactor|docs|chore/*`; Conventional Commits prefixed `(AI)`.

@@ -1,95 +1,58 @@
-"""Unit tests for core/models.py (TK-004)."""
-
-from pathlib import Path
-
-import pytest
-
-from zabavytranslator.core.models import TranslatedDocument, TranslationRequest, TranslationResult
-from zabavytranslator.core.types import Language
-
-
-class TestTranslationRequest:
-    def test_valid_request(self) -> None:
-        request = TranslationRequest(
-            text="Hello",
-            source_language=Language.ENGLISH,
-            target_languages=(Language.SPANISH, Language.FRENCH),
-        )
-        assert request.text == "Hello"
-        assert request.target_languages == (Language.SPANISH, Language.FRENCH)
-
-    def test_empty_text_rejected(self) -> None:
-        with pytest.raises(ValueError, match="must not be empty"):
-            TranslationRequest(
-                text="",
-                source_language=Language.ENGLISH,
-                target_languages=(Language.SPANISH,),
-            )
-
-    def test_no_target_rejected(self) -> None:
-        with pytest.raises(ValueError, match="target language is required"):
-            TranslationRequest(
-                text="Hello",
-                source_language=Language.ENGLISH,
-                target_languages=(),
-            )
-
-    def test_auto_target_rejected(self) -> None:
-        with pytest.raises(ValueError, match="cannot be a translation target"):
-            TranslationRequest(
-                text="Hello",
-                source_language=Language.ENGLISH,
-                target_languages=(Language.AUTO,),
-            )
-
-    def test_auto_source_allowed(self) -> None:
-        request = TranslationRequest(
-            text="Hola",
-            source_language=Language.AUTO,
-            target_languages=(Language.ENGLISH,),
-        )
-        assert request.source_language is Language.AUTO
+from zabavytranslator.core.enums import DeviceType, LanguageType
+from zabavytranslator.core.models import (
+    App,
+    TranslationPayload,
+    TranslationRequest,
+    TranslationResult,
+    TranslatorConfig,
+)
 
 
-class TestTranslationResult:
-    def test_translations_mapping(self) -> None:
-        result = TranslationResult(
-            source_language=Language.ENGLISH,
-            translations={Language.SPANISH: "Hola", Language.FRENCH: "Bonjour"},
-        )
-        assert result.translations[Language.SPANISH] == "Hola"
-        assert len(result.translations) == 2
-
-    def test_resolved_source_language(self) -> None:
-        result = TranslationResult(
-            source_language=Language.SPANISH,
-            translations={Language.ENGLISH: "Hello"},
-        )
-        assert result.source_language is Language.SPANISH
-
-    def test_translated_accessor(self) -> None:
-        result = TranslationResult(
-            source_language=Language.ENGLISH,
-            translations={Language.SPANISH: "Hola"},
-        )
-        assert result.translated(Language.SPANISH) == "Hola"
-        assert result.translated(Language.FRENCH) is None
-
-    def test_immutability(self) -> None:
-        result = TranslationResult(
-            source_language=Language.ENGLISH,
-            translations={Language.SPANISH: "Hola"},
-        )
-        with pytest.raises(AttributeError):
-            result.source_language = Language.FRENCH  # type: ignore[misc]
+def test_language_type_values():
+    assert LanguageType.English.value == "en"
+    assert LanguageType.Spanish.value == "es"
+    assert LanguageType.Auto.value == "auto"
 
 
-class TestTranslatedDocument:
-    def test_outputs_mapping(self) -> None:
-        doc = TranslatedDocument(
-            source_path=Path("/docs/manual.md"),
-            source_language=Language.ENGLISH,
-            outputs={Language.SPANISH: Path("/docs/manual_es.md")},
-        )
-        assert doc.source_path == Path("/docs/manual.md")
-        assert doc.outputs[Language.SPANISH] == Path("/docs/manual_es.md")
+def test_device_type_values():
+    assert DeviceType.AUTO.value == "auto"
+    assert DeviceType.CPU.value == "cpu"
+    assert DeviceType.GPU.value == "cuda"
+
+
+def test_app_defaults():
+    app = App(name="app", title="Title")
+    assert app.version == "0.1.0"
+    assert app.environment == "dev"
+    assert app.path == "./data/"
+
+
+def test_translation_request_defaults():
+    request = TranslationRequest()
+    assert request.text == ""
+    assert request.source == LanguageType.English
+    assert request.targets == []
+    assert request.device is None
+    assert request.file_path is None
+    assert request.output_dir is None
+    assert request.override is False
+
+
+def test_translation_payload_holds_results():
+    request = TranslationRequest(
+        text="hola", source=LanguageType.Spanish, targets=[LanguageType.English]
+    )
+    payload = TranslationPayload(request=request)
+    payload.result[LanguageType.English] = TranslationResult(
+        target=LanguageType.English, result="hello"
+    )
+
+    assert payload.request.text == "hola"
+    assert payload.result[LanguageType.English].result == "hello"
+
+
+def test_translator_config_defaults():
+    config = TranslatorConfig(target=LanguageType.French)
+    assert config.model is None
+    assert config.tokenizer is None
+    assert config.device == "cpu"

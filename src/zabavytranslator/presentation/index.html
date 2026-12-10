@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zabavy Translator</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #dbe1ea;
+      --primary: #2563eb;
+      --primary-text: #ffffff;
+      --input-bg: #ffffff;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    body.dark {
+      --bg: #0f172a;
+      --surface: #111827;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-text: #ffffff;
+      --input-bg: #0b1220;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 20px 48px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 2rem;
+      line-height: 1.2;
+    }
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+    }
+    .toggle {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+    .toggle:hover { border-color: var(--primary); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 12px;
+      font: inherit;
+    }
+    textarea {
+      min-height: 160px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+    .field { margin-bottom: 16px; }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .primary {
+      background: var(--primary);
+      color: var(--primary-text);
+      border: none;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .primary:disabled { opacity: 0.7; cursor: wait; }
+    .status { color: var(--muted); font-size: 0.95rem; }
+    .result {
+      margin-top: 20px;
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+    }
+    .result h2 {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+    }
+    .result-item {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      margin-bottom: 10px;
+    }
+    .result-lang {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .result-text { white-space: pre-wrap; line-height: 1.5; }
+    .error { color: #dc2626; }
+    body.dark .error { color: #f87171; }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+      .header { flex-direction: column; align-items: stretch; }
+      .toggle { align-self: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>Zabavy Translator</h1>
+        <p class="subtitle">Local text translation powered by your API.</p>
+      </div>
+      <button id="themeToggle" class="toggle" type="button" aria-label="Toggle color theme">Dark mode</button>
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <label for="source">Source language</label>
+          <select id="source">
+            <option value="en" selected>en - English</option>
+            <option value="es">es - Spanish</option>
+            <option value="fr">fr - French</option>
+            <option value="de">de - German</option>
+            <option value="pt">pt - Portuguese</option>
+            <option value="it">it - Italian</option>
+            <option value="ru">ru - Russian</option>
+            <option value="nl">nl - Dutch</option>
+            <option value="sv">sv - Swedish</option>
+            <option value="da">da - Danish</option>
+            <option value="fi">fi - Finnish</option>
+            <option value="el">el - Greek</option>
+            <option value="cs">cs - Czech</option>
+            <option value="hu">hu - Hungarian</option>
+            <option value="uk">uk - Ukrainian</option>
+            <option value="tr">tr - Turkish</option>
+            <option value="ar">ar - Arabic</option>
+            <option value="he">he - Hebrew</option>
+            <option value="zh">zh - Chinese</option>
+            <option value="ja">ja - Japanese</option>
+            <option value="ko">ko - Korean</option>
+            <option value="no">no - Norwegian</option>
+          </select>
+        </div>
+        <div>
+          <label for="targets">Target languages</label>
+          <input id="targets" type="text" value="es" placeholder="es,fr,de">
+        </div>
+        <div>
+          <label for="device">Device</label>
+          <input id="device" type="text" value="cpu" placeholder="cpu or cuda">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="text">Text to translate</label>
+        <textarea id="text" placeholder="Write text here..."></textarea>
+      </div>
+
+      <div class="actions">
+        <button id="translateBtn" class="primary" type="button">Translate</button>
+        <span id="status" class="status"></span>
+      </div>
+
+      <div class="result">
+        <h2>Result</h2>
+        <div id="output" class="status">No translation yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const body = document.body;
+      const toggle = document.getElementById('themeToggle');
+      const storageKey = 'zabavy-theme';
+      const preferredDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const saved = localStorage.getItem(storageKey);
+      const dark = saved ? saved === 'dark' : preferredDark;
+
+      function applyTheme(isDark) {
+        body.classList.toggle('dark', isDark);
+        toggle.textContent = isDark ? 'Light mode' : 'Dark mode';
+        toggle.setAttribute('aria-pressed', String(isDark));
+      }
+
+      applyTheme(dark);
+      toggle.addEventListener('click', function () {
+        const isDark = !body.classList.contains('dark');
+        localStorage.setItem(storageKey, isDark ? 'dark' : 'light');
+        applyTheme(isDark);
+      });
+
+      const source = document.getElementById('source');
+      const targets = document.getElementById('targets');
+      const device = document.getElementById('device');
+      const text = document.getElementById('text');
+      const button = document.getElementById('translateBtn');
+      const status = document.getElementById('status');
+      const output = document.getElementById('output');
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function renderResults(items) {
+        if (!items || !items.length) {
+          output.innerHTML = '<span class="status">No results.</span>';
+          return;
+        }
+        output.innerHTML = items.map(function (item) {
+          return '<div class="result-item">'
+            + '<div class="result-lang">' + escapeHtml(item.target_language) + '</div>'
+            + '<div class="result-text">' + escapeHtml(item.translated_text) + '</div>'
+            + '</div>';
+        }).join('');
+      }
+
+      async function translate() {
+        const sourceText = text.value.trim();
+        const targetList = targets.value.split(',').map(function (v) { return v.trim(); }).filter(Boolean);
+        const deviceName = device.value.trim() || null;
+
+        if (!sourceText) {
+          status.textContent = 'Enter text to translate.';
+          status.className = 'status error';
+          return;
+        }
+        if (!targetList.length) {
+          status.textContent = 'Enter at least one target language.';
+          status.className = 'status error';
+          return;
+        }
+
+        button.disabled = true;
+        status.textContent = 'Translating...';
+        status.className = 'status';
+        output.innerHTML = '<span class="status">Working...</span>';
+
+        try {
+          const response = await fetch('/translate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              source_text: sourceText,
+              source_language: source.value,
+              target_languages: targetList,
+              device_name: deviceName
+            })
+          });
+
+          const data = await response.json();
+          if (!response.ok) {
+            const detail = typeof data.detail === 'string' ? data.detail : 'Translation request failed.';
+            throw new Error(detail);
+          }
+
+          renderResults(data.results || []);
+          status.textContent = 'Done.';
+          status.className = 'status';
+        } catch (error) {
+          output.innerHTML = '<span class="status error">Translation failed.</span>';
+          status.textContent = error.message || 'Translation failed.';
+          status.className = 'status error';
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      button.addEventListener('click', translate);
+    })();
+  </script>
+</body>
+</html>

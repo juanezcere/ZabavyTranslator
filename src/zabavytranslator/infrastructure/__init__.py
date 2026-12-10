@@ -1,1 +1,0 @@
-"""Zabavy Translator infrastructure layer."""

@@ -1,0 +1,46 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Test and coverage artifacts
+.coverage
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Hugging Face model cache
+.cache/huggingface/
+
+# CI / CD
+.github/
+.azure/
+
+# IDE, logs, and documentation
+.vscode/
+.idea/
+*.log
+logs/
+*.md
+docs/
+
+# Data folder, tests and scripts
+data/
+tests/
+scripts/
+
+# Exclude Dockerfiles from the image filesystem
+Dockerfile*
+.dockerignore

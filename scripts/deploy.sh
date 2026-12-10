@@ -47,9 +47,10 @@ if git ls-remote --exit-code --heads origin "$SOURCE_BRANCH" >/dev/null 2>&1; th
 fi
 
 echo "Running validations on '$SOURCE_BRANCH'..."
-uv sync --extra api --group dev
+uv sync --extra api --extra gui --group dev
 uv run --with pip-audit pip-audit --local
 uv run ruff check .
+uv run mypy src
 uv run pytest tests/unit --cov -q
 uv run pytest tests/integration -q
 

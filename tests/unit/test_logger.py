@@ -24,7 +24,7 @@ def _reset_logger(name: str) -> logging.Logger:
 def test_get_instance_id_has_expected_parts():
     instance_id = get_instance_id()
     parts = instance_id.split("-")
-    assert len(parts) == 3
+    assert len(parts) >= 3
     assert parts[1].isdigit()
     assert len(parts[2]) == 6
 

@@ -7,9 +7,6 @@ on:
       - main
     types:
       - completed
-  push:
-    branches:
-      - main
 
 permissions:
   contents: write

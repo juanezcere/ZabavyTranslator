@@ -181,7 +181,9 @@ def validate_args(args: argparse.Namespace) -> None:
         suffix = args.file.suffix.lower()
         if suffix not in SUPPORTED_FILE_EXTENSIONS:
             supported = ", ".join(sorted(SUPPORTED_FILE_EXTENSIONS))
-            raise ValueError(f"Unsupported file type '{suffix or '(none)'}'. Supported: {supported}")
+            raise ValueError(
+                f"Unsupported file type '{suffix or '(none)'}'. Supported: {supported}"
+            )
         if not getattr(args, "output", None):
             raise ValueError("Output directory (-o/--output) is required when using --file.")
         args.output = Path(args.output).resolve()

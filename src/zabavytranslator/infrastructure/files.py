@@ -145,9 +145,7 @@ def translate_plain_text(text: str, translate_func, max_chars: int = MAX_CHUNK_C
 
 _MD_FENCE_RE = re.compile(r"(```[\s\S]*?```|~~~[\s\S]*?~~~)", re.MULTILINE)
 _MD_INLINE_CODE_RE = re.compile(r"(`+)(.+?)\1", re.DOTALL)
-_MD_PREFIX_RE = re.compile(
-    r"^(\s*(?:#{1,6}\s+|>\s+|(?:[-*+]|\d+\.)\s+|\|\s*))"
-)
+_MD_PREFIX_RE = re.compile(r"^(\s*(?:#{1,6}\s+|>\s+|(?:[-*+]|\d+\.)\s+|\|\s*))")
 
 
 def translate_markdown_text(
@@ -167,7 +165,11 @@ def translate_markdown_text(
     tail = text[last:]
     if tail:
         parts.append(_translate_markdown_segment(tail, translate_func, max_chars=max_chars))
-    return "".join(parts) if parts else _translate_markdown_segment(text, translate_func, max_chars=max_chars)
+    return (
+        "".join(parts)
+        if parts
+        else _translate_markdown_segment(text, translate_func, max_chars=max_chars)
+    )
 
 
 def _translate_markdown_segment(text: str, translate_func, max_chars: int) -> str:
@@ -187,7 +189,7 @@ def _translate_markdown_line(line: str, translate_func, max_chars: int) -> str:
 
     prefix_match = _MD_PREFIX_RE.match(line)
     prefix = prefix_match.group(1) if prefix_match else ""
-    content = line[len(prefix):]
+    content = line[len(prefix) :]
     if not content.strip():
         return line
 
@@ -253,6 +255,4 @@ def translate_file_content(content: str, suffix: str, translate_func, override: 
         return translate_markdown_text(content, translate_func, override=override)
     if ext == ".json":
         return translate_json_text(content, translate_func, override=override)
-    raise ValueError(
-        f"Unsupported file type '{ext or '(none)'}'. Supported: .txt, .md, .json"
-    )
+    raise ValueError(f"Unsupported file type '{ext or '(none)'}'. Supported: .txt, .md, .json")

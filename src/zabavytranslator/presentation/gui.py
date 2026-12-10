@@ -45,7 +45,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.name: str = name
         self.title: str = title
-        self.thread: QThread | None = None
+        self.worker_thread: QThread | None = None
         self.worker: TranslationWorker | None = None
         self.setWindowTitle(self.title or self.name)
         self.resize(900, 600)
@@ -135,18 +135,18 @@ class MainWindow(QMainWindow):
         self.status_label.setText("Translating...")
         self.output.clear()
 
-        self.thread = QThread(self)
+        self.worker_thread = QThread(self)
         self.worker = TranslationWorker(payload)
-        self.worker.moveToThread(self.thread)
-        self.thread.started.connect(self.worker.run)
+        self.worker.moveToThread(self.worker_thread)
+        self.worker_thread.started.connect(self.worker.run)
         self.worker.finished.connect(self._on_finished)
         self.worker.failed.connect(self._on_failed)
-        self.worker.finished.connect(self.thread.quit)
-        self.worker.failed.connect(self.thread.quit)
-        self.thread.finished.connect(self.worker.deleteLater)
-        self.thread.finished.connect(self.thread.deleteLater)
-        self.thread.finished.connect(self._on_thread_finished)
-        self.thread.start()
+        self.worker.finished.connect(self.worker_thread.quit)
+        self.worker.failed.connect(self.worker_thread.quit)
+        self.worker_thread.finished.connect(self.worker.deleteLater)
+        self.worker_thread.finished.connect(self.worker_thread.deleteLater)
+        self.worker_thread.finished.connect(self._on_thread_finished)
+        self.worker_thread.start()
 
     @Slot(object)
     def _on_finished(self, payload: TranslationPayload) -> None:
@@ -164,7 +164,7 @@ class MainWindow(QMainWindow):
     @Slot()
     def _on_thread_finished(self) -> None:
         self.translate_button.setEnabled(True)
-        self.thread = None
+        self.worker_thread = None
         self.worker = None
 
 

@@ -138,7 +138,7 @@ def test_parse_args_api_mode_starts_server(monkeypatch):
     assert exit_code == 0
     assert called["config"].host == "0.0.0.0"
     assert called["config"].port == 9000
-    assert called["config"].log_level == 20
+    assert called["config"].log_level == 30
 
 
 def test_parse_args_verbose_sets_debug(monkeypatch):

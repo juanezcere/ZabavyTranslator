@@ -147,13 +147,13 @@ def test_on_failed_shows_error(window, monkeypatch):
 
 
 def test_on_thread_finished_resets_state(window):
-    window.thread = object()
+    window.worker_thread = object()
     window.worker = object()
     window.translate_button.setEnabled(False)
 
     window._on_thread_finished()
 
-    assert window.thread is None
+    assert window.worker_thread is None
     assert window.worker is None
     assert window.translate_button.isEnabled() is True
 

@@ -52,8 +52,20 @@ esac
 
 echo "Testing on '$BRANCH'..."
 
+echo "Auditing libraries..."
 uv run --with pip-audit pip-audit --local
+
+echo "Formatting code..."
 uv run ruff format .
+
+echo "Checking and fixing lint..."
 uv run ruff check . --fix
+
+echo "Checking types..."
 uv run mypy src
-uv run pytest tests --cov -q
+
+echo "Runing unit tests and validations..."
+uv run pytest tests/unit --cov -q
+
+echo "Runing integration tests and validations..."
+uv run pytest tests/integration -q
